@@ -311,8 +311,9 @@ function renderPart(){
   let h=`<button class="back" data-act="back">← Back to lesson: ${l.t}</button>
   <p class="eyebrow" style="--c:${sc}"><i></i>${SYS[p.sys].n}${p.internal?' · inside the engine (X-ray)':''}</p>
   <h2>${p.name}</h2><p class="tag">${p.tag}</p>
+  ${p.g?`<div class="glance" style="--c:${sc}"><h4>At a glance</h4><dl>${[['w','Where it sits'],['m','Made of'],['f','What goes wrong'],['s','Warning signs']].map(([k,t])=>`<dt>${t}</dt><dd>${p.g[k]}</dd>`).join('')}</dl></div>`:''}
   <div class="depth" role="tablist">${TABS.map((t,i)=>`<button role="tab" aria-selected="${i===v.tab}" class="${i===v.tab?'on':''}" data-tab="${i}">${t}</button>`).join('')}</div>
-  <div class="lvl">${v.tab<3?`<div class="gauge">Depth ${gauge}</div>`:''}<p>${p[TF[v.tab]]}</p>
+  <div class="lvl">${v.tab<3?`<div class="gauge">Depth ${gauge}</div>`:''}${[].concat(p[TF[v.tab]]).map(t=>`<p>${t}</p>`).join('')}
   ${NEXT[v.tab]?`<button class="btn deeper" data-act="deeper">${NEXT[v.tab]}</button>`:''}</div>
   ${p.act?`<div class="ctl">${p.act.map(([a,t])=>`<button class="btn pri" data-act="${a}">${t}</button>`).join('')}</div>`:''}
   <div class="quiz"><h4>Quick check</h4>${quizHTML(p.id,p)}</div>`;

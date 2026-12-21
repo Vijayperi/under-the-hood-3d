@@ -8,7 +8,7 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
 - `index.html`: page shell. The global CSS is in `<head>`; per-section `<style>` blocks sit before each section's HTML. Toolbar, drive-simulator panel, help overlay and zoom buttons are all here. It loads three.js r147 UMD from jsdelivr (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/environments/RoomEnvironment.js`), then `js/content.js`, `js/scene.js` and `js/app.js` as classic scripts. Top-level `const`/functions are shared globals across the three files; there are no modules.
 - `js/content.js`: all course content and data, no logic. Contents:
   - `SYS` (systems with colours) and `SYS2FLOW`
-  - `PARTS[]` with fields `{id,name,sys,tag,b,h,d,c,k,q:{q,o[],e},internal?,carOnly?}`. The correct quiz answer is always `o[0]`; the UI shuffles the options.
+  - `PARTS[]` with fields `{id,name,sys,tag,b,h,d,c,k,g:{w,m,f,s},q:{q,o[],e},internal?,carOnly?}`. `b`, `h` and `d` (Basics, How it works, Deep dive) are arrays of 2–4 paragraphs; `c` and `k` are single strings (the renderer accepts either). `g` is the "At a glance" box: where it sits, made of, what goes wrong, warning signs. Where the 3D model's placement differs from the real car, `g.w` says "in this model". The correct quiz answer is always `o[0]`; the UI shuffles the options.
   - `P` (map by id); per-part `act` buttons; extra notes appended to `c`
   - `FLOWTXT` and `SCN` (drive-simulator scenarios)
   - `LESSONS[]` with fields `{id,m,t,scene,parts?,extra?,body,levels?}`. The scene keys are `xray, run, speed, focus[], sys, labels, cam, flows (string|array), drive{v,thr,auto}, car, quiet, dummy`.
@@ -52,5 +52,5 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
 ## Known gaps and next ideas (ask me before big changes)
 - Add social preview meta (Open Graph / Twitter card image and text).
 - Performance on low-end phones (shadow map size, pixel ratio, particle counts).
-- `content.js` is about 165 KB; consider splitting it by module.
+- `content.js` is about 240 KB; consider splitting it by module.
 - Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.
