@@ -1,0 +1,56 @@
+# Under the bonnet — project brief
+
+## What it is
+"Under the bonnet": a static, single-page, interactive 3D course on how a car works, using a 2017 Honda City 1.5 i-VTEC CVT (petrol) as the example car. It's for public hosting (GitHub Pages / Netlify). There's no back end and no build step. It has 39 lessons in 7 modules and 63 clickable 3D parts. Each part has five depth levels (basics, how it works, deep dive, on the City, care) and a quiz question.
+
+## Files
+Deploy layout: `index.html` at the root, scripts in `js/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
+- `index.html`: page shell. The global CSS is in `<head>`; per-section `<style>` blocks sit before each section's HTML. Toolbar, drive-simulator panel, help overlay and zoom buttons are all here. It loads three.js r147 UMD from jsdelivr (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/environments/RoomEnvironment.js`), then `js/content.js`, `js/scene.js` and `js/app.js` as classic scripts. Top-level `const`/functions are shared globals across the three files; there are no modules.
+- `js/content.js`: all course content and data, no logic. Contents:
+  - `SYS` (systems with colours) and `SYS2FLOW`
+  - `PARTS[]` with fields `{id,name,sys,tag,b,h,d,c,k,q:{q,o[],e},internal?,carOnly?}`. The correct quiz answer is always `o[0]`; the UI shuffles the options.
+  - `P` (map by id); per-part `act` buttons; extra notes appended to `c`
+  - `FLOWTXT` and `SCN` (drive-simulator scenarios)
+  - `LESSONS[]` with fields `{id,m,t,scene,parts?,extra?,body,levels?}`. The scene keys are `xray, run, speed, focus[], sys, labels, cam, flows (string|array), drive{v,thr,auto}, car, quiet, dummy`.
+  - `MODS`, `WARN` (16 warning lights with 24×24 SVG path strings, shared by the 2D dashboard and the 3D cluster canvas), `TREES` (7 troubleshooting decision trees), `USED` (used-car checklist), `MYTHS`, `CHECKS`, `SYMPT`, `FINAL`
+  - helpers `$` and `step()`
+- `js/scene.js`: `build3D()` builds the whole model from primitives. Helpers: `std, mesh, box, rbox, rtop, cyl, tube, loop/hull (belts), gearG`. `xs(obj)` marks a shell that ghosts in X-ray; `inn(obj)` marks internals visible only in X-ray. `addPart(id, meshes)` registers a part. Part centre and radius overrides are set near the end. `buildFlows()` makes the instanced particle flows (air, fuel, exhaust, coolant, oil, electric, brake, cabin, data) along the global path arrays `BRAKE_PATHS, FUEL_LINE, EXH_PATH, CAN_PATH, CABIN_PATHS`. `build3D` returns refs to every animated object.
+- `js/app.js`: state, progress (localStorage key `cityEngineCourse.v1`; the help overlay's "seen" flag is `cityCourse.help`), `applyVisual()` (focus dimming, X-ray ghosting, carOnly visibility, hover and selection highlight), camera (`flyTo`, `frame`, `frameSet`, `CAMS` presets), labels, and the course nav and lesson/part panels. Simulation:
+  - engine: crank angle, pistons, valves, sparks, injector sprays
+  - drive simulator: `driveState()` with ratio 2.5–0.41, final drive 4.6 and visual slow-motion `SLOW=1/40`, all illustrative
+  - start sequence and warm-up/thermostat
+  - steering with Ackermann angles, suspension bump, brakes and ABS pulsing
+  - cabin: HVAC, lights and wipers
+  - crash test, dashboard warning lights and quiz, ECU sensor panel
+  - troubleshooting trees, used-car checklist, myths quiz
+  - gestures: zoom to cursor, double-click/tap zoom, keyboard shortcuts, view clamping, help overlay
+
+## 3D conventions
+- Car front is +z, the car's left is +x, y is up, and the ground is at y = −1.3.
+- Wheels sit at x = ±3.3. Front axle z = −0.75, rear axle z = −12.25, firewall z = −2.15.
+- 1 unit ≈ 226 mm at wheel and body scale. Engine-bay parts are deliberately enlarged; the course says so.
+- `THREE.ColorManagement.legacyMode=false`, sRGB output, ACES tone mapping.
+- Every part keeps its own materials: highlighting is per part. Never share a material between parts, or between a ghosted (`xs`) mesh and a non-ghosted one in the same part.
+- carOnly parts appear only in whole-car mode (`state.car`).
+
+## Content rules
+- Plain, friendly English, for a general audience ("the City", not "your City").
+- Never invent specs. The figures used so far:
+  - engine: 1,497 cc SOHC i-VTEC, 16 valves; bore 73 mm, stroke 89.4 mm; compression 10.3:1; 119 PS @ 6,600 rpm; 145 Nm @ 4,600 rpm
+  - drivetrain and chassis: CVT with paddle shifters; electric power steering; MacPherson front, torsion-beam rear; ventilated front discs, rear drums
+  - capacities: 40 L tank; ~3.6 L oil; ~4 L coolant (Honda Type 2, blue)
+  - dimensions: wheelbase 2,600 mm, length 4,440 mm, width 1,695 mm; 510 L boot; turning radius 5.3 m
+- Hedge anything unverified. Mark simulated numbers as illustrative. Point maintenance intervals and grades to the owner's manual.
+- In single-quoted JS strings, escape apostrophes as `\'`. A doubled `\\'` has caused syntax errors before.
+
+## How to test
+1. Run `node --check js/*.js` after every edit.
+2. For visual checks, run headless Chrome with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=4000 --screenshot`) against a copy of `index.html` whose CDN script URLs point at a local `npm pack three@0.147.0`. Inject a small script that clicks `[data-lesson=ID]` to reach a given lesson. An occasional blank 3D frame is a headless quirk; re-run before debugging.
+3. Check the console for "Uncaught" errors.
+
+## Known gaps and next ideas (ask me before big changes)
+- Finish renaming the page title (currently "Under the bonnet: Honda City engine course"); add a favicon and social preview meta.
+- Accessibility pass: keyboard focus inside panels, aria for the dynamic content, reduced-motion behaviour.
+- Performance on low-end phones (shadow map size, pixel ratio, particle counts).
+- `content.js` is about 165 KB; consider splitting it by module.
+- Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.

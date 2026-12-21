@@ -1,0 +1,551 @@
+'use strict';
+/* App logic: state, visuals, simulation, UI. */
+/* ---------------- Progress ---------------- */
+const KEY='cityEngineCourse.v1';
+function blank(){return {done:{},seen:{},quiz:{},check:{},fq:{},used:{},myth:{},last:null}}
+let prog=blank();
+try{prog=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(prog))}catch(e){}updateProgress()}
+function updateProgress(){
+  const d=LESSONS.filter(l=>prog.done[l.id]).length, s=PARTS.filter(p=>prog.seen[p.id]).length;
+  $('#progTxt').textContent=`${d} of ${LESSONS.length} lessons · ${s} of ${PARTS.length} parts`;
+  $('#progBar').style.width=((d/LESSONS.length)*60+(s/PARTS.length)*40)+'%';
+}
+function shuffled(id,n){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------------- State ---------------- */
+const state={lesson:'l1',view:null,sel:null,hover:null,xray:false,focus:null,sys:null,labels:false};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let three=null;
+/* ---------------- Visual state ---------------- */
+const SHELL=new Set(['engineBlock','cylinderHead','valveCover','timingChain','oilPan','exhaustManifold','intakeManifold','transmission']);
+function activeSet(){return state.sys?new Set(PARTS.filter(p=>p.sys===state.sys).map(p=>p.id)):state.focus}
+function applyVisual(){
+  if(!three)return;const T=three;T.pick.length=0;const fs=activeSet();
+  for(const p of PARTS){const o=T.partObj[p.id];if(!o)continue;
+    const inF=!fs||fs.has(p.id);let f=inF?1:0.07;
+    if(state.xray&&SHELL.has(p.id))f=inF?0.16:0.05;
+    const sel=state.sel===p.id,hov=state.hover===p.id;
+    for(const m of o.meshes){const intl=p.internal||m.userData.internal;m.visible=(intl?state.xray:true)&&(!p.carOnly||state.car);
+      const mf=(state.xray&&m.userData.xshell)?(inF?0.16:0.05):f,b=m.userData.base,mt=m.material,op=b.op*mf,tr=b.tr||op<0.999;
+      mt.opacity=op;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}mt.depthWrite=op>0.5;m.castShadow=op>0.5&&!(mt.isMeshBasicMaterial);
+      if(mt.emissive){if(sel){mt.emissive.setHex(0xff4a1f);mt.emissiveIntensity=0.55}else if(hov){mt.emissive.setHex(0x5f9bff);mt.emissiveIntensity=0.4}else{mt.emissive.copy(b.em);mt.emissiveIntensity=b.ei}}
+      if(m.visible&&mf>=0.5&&!m.userData.nopick)T.pick.push(m)}}
+  T.fx.visible=state.xray;
+  $('#hud').style.display=state.xray&&!state.car?'block':'none';
+  syncToolbar();rebuildLabels();
+}
+
+/* ---------------- Camera ---------------- */
+let tween=null;
+function flyTo(t,p,dur=900){if(!three)return;tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
+function frame(c,dist){const T=three;const dir=T.camera.position.clone().sub(T.controls.target).normalize();if(dir.y<0.35){dir.y=0.35;dir.normalize()}flyTo(c.clone(),c.clone().add(dir.multiplyScalar(dist)))}
+function focusPart(id){if(!three)return;const o=three.partObj[id];frame(o.c,Math.min(9,Math.max(2.4,o.r*2.6)))}
+function frameSet(ids){if(!three||!ids.length)return;const b=new THREE.Box3();ids.forEach(id=>{const o=three.partObj[id];if(o){b.expandByPoint(o.c.clone().addScalar(o.r*0.6));b.expandByPoint(o.c.clone().addScalar(-o.r*0.6))}});const c=new THREE.Vector3(),s=new THREE.Vector3();b.getCenter(c);b.getSize(s);frame(c,Math.min(state.car?34:12,Math.max(3,s.length()*1.55)))}
+function resetView(){if(!three)return;if(state.car)flyTo(new THREE.Vector3(...CAMS.carHome[0]),new THREE.Vector3(...CAMS.carHome[1]));else flyTo(three.HOME.t.clone(),three.HOME.p.clone())}
+function setCar(on){state.car=!!on;if(!three)return;const T=three;T.carBody.visible=state.car;T.scene.fog.near=state.car?32:14;T.scene.fog.far=state.car?85:30;T.controls.maxDistance=state.car?45:16;
+  const c=T.sun.shadow.camera,b=state.car?13:5;c.left=-b;c.right=b;c.top=b;c.bottom=-b;c.far=state.car?60:25;c.updateProjectionMatrix();
+  T.sun.position.set(4,state.car?16:9,state.car?-1:5);T.sun.target.position.set(0,0,state.car?-7:0);T.sun.target.updateMatrixWorld();syncToolbar()}
+function setSteer(v){sim.steerT=Math.max(-1,Math.min(1,v));const a=$('#steerIn');if(a)a.value=Math.round(sim.steerT*100);const b=document.getElementById('steerL');if(b)b.value=Math.round(sim.steerT*100)}
+const CAMS={cabin:[[-0.6,2.3,-4.0],[2.6,4.6,-10.0]],cluster:[[-1.7,2.95,-3.62],[-1.6,4.9,-7.0]],hvac:[[0.4,2.0,-2.9],[4.2,4.4,-6.8]],carFront:[[0,1.6,-2.5],[9,6.5,11]],crash:[[0,1.5,-4.0],[17,7,5]],carHome:[[0,1.2,-6.8],[18,10,4]],steering:[[-0.6,0.6,-2.6],[2.5,8.5,4.5]],susp:[[0,0.1,-11.6],[9.5,4.0,-17.5]],brakes:[[0,0.3,-6.5],[13,12,3]],under:[[0,-0.4,-8.5],[12,6,-2]],starter:[[0.6,0.3,-0.45],[0.95,2.15,-1.9]],engine:[[-0.55,0.6,0],[1.6,2.6,4.6]],head:[[-0.55,1.15,0],[0.9,2.6,3.2]],transmission:[[1.2,0.3,-0.3],[4.6,3.0,3.6]],joint:[[0.9,0.2,0],[0.2,1.5,2.6]],cvt:[[1.35,0.2,-0.25],[2.9,1.9,1.9]],diff:[[1.6,0.05,-0.7],[3.2,1.5,1.6]],drivetrain:[[1.9,0.2,-0.4],[0.5,3.5,5.0]]};
+
+/* ---------------- Engine simulation ---------------- */
+const sim={theta:0,running:false,speed:0.3,step:null,steer:0,steerT:0,absOn:false,hL:0,hR:0,bump:null,start:null,fire:true,temp:88,brake:0,pin:0,arm:0,acA:0,tAng:0,wAng:0,ratio:2.5,ds:null,drive:{on:false,v:0,thr:0.35,auto:null}};
+const TYRE=1.91,FD=4.6,IMIN=0.41,IMAX=2.5,IDLE=750,SLOW=1/40;
+function driveState(v,thr){const wr=v*1000/60/TYRE,out=wr*FD,coast=thr<=0.02,target=coast?1100:1200+thr*thr*5000;
+  const i=out>1?Math.min(IMAX,Math.max(IMIN,target/out)):IMAX,tur=out*i;let eng=tur;
+  if(v<0.5)eng=coast?IDLE:IDLE+thr*1600;
+  else if(!coast&&i>=IMAX&&tur<target)eng=Math.max(tur,Math.min(target,IDLE+thr*1800));
+  else if(tur<IDLE)eng=IDLE;
+  return {wr,i,tur,eng,lock:v>=0.5&&eng-tur<25}}
+function setDrive(on,o){const d=sim.drive;d.on=!!on;if(o){if('v' in o)d.v=o.v;if('thr' in o)d.thr=o.thr;d.auto=o.auto?Object.assign({},o.auto):null}
+  if(on){sim.running=!reduce;sim.step=null;sim.ds=driveState(d.v,d.thr)}
+  document.body.classList.toggle('drv',d.on);$('#drive').style.display=d.on?'block':'none';syncToolbar();syncDrive();readouts()}
+function syncDrive(){document.querySelectorAll('#thrBtns button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.thr-sim.drive.thr)<1e-6))}
+function readouts(){const d=sim.drive;if(!d.on)return;const s=sim.ds||driveState(d.v,d.thr);
+  $('#rEng').textContent=(Math.round(s.eng/10)*10).toLocaleString('en-IN')+' rpm';const bar=$('#rEngBar');bar.style.width=Math.min(100,s.eng/7000*100)+'%';bar.style.background=s.eng>6000?'#ff5a4c':'#ff8a3d';
+  $('#rRat').textContent=s.i.toFixed(2)+' : 1';$('#rTc').textContent=s.lock?'Locked':(d.v<0.5?'Slipping (held)':'Slipping');$('#rWh').textContent=Math.round(s.wr)+' rpm';
+  $('#dv').value=Math.round(d.v);$('#dvTxt').textContent=Math.round(d.v)+' km/h'}
+$('#drive').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=sim.drive;
+  if(b.dataset.thr!==undefined){d.thr=+b.dataset.thr;syncDrive();return}
+  const r=b.dataset.dr;if(r==='go'){if(d.thr<=0.02)d.thr=0.6;d.auto={to:100}}else if(r==='lift'){d.thr=0;d.auto={to:0,rate:3}}else if(r==='stop'){d.thr=0;d.auto={to:0,rate:11}}
+  sim.running=true;syncDrive();syncToolbar()});
+$('#dv').addEventListener('input',e=>{sim.drive.v=+e.target.value;sim.drive.auto=null;readouts()});
+function runScenario(k){const sc=SCN[k];if(!sc)return;sim.lastSc=k;if(!state.xray){state.xray=true;applyVisual()}setDrive(true,sc[0]);
+  const el=$('#scTxt');if(el)el.innerHTML=sc[1];document.querySelectorAll('#scBtns .btn').forEach(b=>b.classList.toggle('pri',b.dataset.sc===k))}
+const FIRE=[0,540,180,360];
+const cyc=(i,deg)=>(((deg-FIRE[i])%720)+720)%720;
+const STROKES=[['Power','#ff8a1e'],['Exhaust','#8a9099'],['Intake','#4da3ff'],['Compress','#a877ff']];
+let upV=null,tmpV=null,colA=null,colB=null;
+const glowing=id=>state.sel===id||state.hover===id; // selected or hovered parts keep their highlight glow
+function updateEngine(){
+  const T=three,deg=sim.theta*180/Math.PI;
+  T.crankG.rotation.x=-sim.theta;T.camG.rotation.x=-sim.theta/2;
+  for(let i=0;i<4;i++){const ph=sim.theta+T.OFF[i],s=Math.sin(ph),c=Math.cos(ph);
+    const py=T.YC+T.R*c+Math.sqrt(T.LR*T.LR-(T.R*s)**2);T.pistons[i].position.y=py;
+    const pinY=T.YC+T.R*c,pinZ=-T.R*s,rd=T.rods[i];
+    tmpV.set(0,py-pinY,-pinZ);const len=tmpV.length();rd.position.set(T.CX[i],(py+pinY)/2,pinZ/2);rd.scale.y=len;rd.quaternion.setFromUnitVectors(upV,tmpV.normalize());
+    const top=py+0.09,ch=T.chambers[i];ch.position.y=(top+T.HB)/2;ch.scale.y=Math.max(0.001,T.HB-top);
+    const k=cyc(i,deg),st=Math.floor(k/180),u=(k%180)/180,mt=ch.material;
+    if(st===0){colA.setHex(0xffb03a);colB.setHex(0xc2410c);mt.color.copy(colA).lerp(colB,u);mt.opacity=0.85-0.45*u;mt.emissiveIntensity=1.1-0.8*u}
+    else if(st===1){mt.color.setHex(0x8a9099);mt.opacity=0.38-0.2*u;mt.emissiveIntensity=0.15}
+    else if(st===2){mt.color.setHex(0x4da3ff);mt.opacity=0.2+0.25*u;mt.emissiveIntensity=0.45}
+    else{colA.setHex(0x8f6cff);colB.setHex(0xc39bff);mt.color.copy(colA).lerp(colB,u);mt.opacity=0.45+0.25*u;mt.emissiveIntensity=0.5+0.3*u}
+    mt.emissive.copy(mt.color);
+    const on=(k>=708||k<14),go=sim.running||!!sim.start;T.sparks[i].visible=state.xray&&on&&sim.fire;T.sprays[i].visible=state.xray&&go&&sim.fire&&k>=300&&k<420;
+  }
+  for(const v of T.valves){const k=cyc(v.i,deg);let lift=0;
+    if(v.t==='i'&&k>=360&&k<=540)lift=Math.sin((k-360)/180*Math.PI);if(v.t==='e'&&k>=180&&k<=360)lift=Math.sin((k-180)/180*Math.PI);
+    v.g.position.y=T.HB-0.01-lift*0.055}
+  for(const p of T.pulleys)p.m.rotation.x=-sim.theta*(0.2/p.r);
+  T.impG.rotation.x=-sim.theta;T.turG.rotation.x=-sim.tAng;T.priG.rotation.x=-sim.tAng;T.secG.rotation.x=-sim.wAng*2.85;T.pinG.rotation.x=-sim.wAng*2.85;T.ringG.rotation.x=sim.wAng;
+  for(const g of T.wheelGs)g.rotation.x=sim.wAng;T.setRatio(sim.drive.on?sim.ratio:IMAX);
+  T.altRot.rotation.x=-sim.theta*2;T.wpImp.rotation.x=-sim.theta*(0.2/0.11);T.opIn.rotation.x=-sim.theta;T.opOut.rotation.x=-sim.theta*0.8;
+  if(cab.ac)cab.acA0=-sim.theta*(0.2/0.14);const acA=cab.acA0||0;T.acRot.rotation.x=acA;for(const p of T.acPist)p.position.x=-1.66+0.025*Math.sin(acA+p.userData.an);
+  const thr=sim.drive.on?sim.drive.thr:0,go=sim.running||!!sim.start;T.tDisc.rotation.z=go?0.12+thr*1.25:0.05;
+  T.stArm.rotation.x=-sim.arm;T.pinion.position.x=0.7+0.085*sim.pin;T.pinion.rotation.x=sim.pin>0.9?sim.theta*(0.55/0.06):-sim.arm*0.3;
+  const op=thermoOpen();T.tValve.position.z=0.39-0.05*op;
+  const be=sim.brake*(sim.absOn&&sim.drive.v>3?(Math.sin(performance.now()/1000*2*Math.PI*7)>0?1:0.35):1);
+  for(const p of T.pads)p.position.x=p.userData.bx+p.userData.side*(0.08-0.035*be);
+  for(const sh of T.shoes)sh.scale.setScalar(1+0.07*be);
+  const sv=sim.steer,dl=sv*0.6;
+  for(const f of T.frontPiv){const inner=(sv>0&&f.sd>0)||(sv<0&&f.sd<0);f.g.rotation.y=dl*(inner?1.15:0.87)}
+  T.swRot.rotation.z=sv*8;T.rackBar.position.x=-sv*0.25;
+  for(const tr of T.tieRods){const f=T.frontPiv.find(p=>p.sd===tr.sd),a=f.g.rotation.y,ox=-0.3*tr.sd,oz=-0.55;
+    const ax=f.g.position.x+ox*Math.cos(a)+oz*Math.sin(a),az=f.g.position.z-ox*Math.sin(a)+oz*Math.cos(a),ay=-0.2,rx=2.2*tr.sd-sv*0.25,ry=-0.25,rz=-1.55;
+    tmpV.set(ax-rx,ay-ry,az-rz);const len=tmpV.length();tr.m.position.set((ax+rx)/2,(ay+ry)/2,(az+rz)/2);tr.m.scale.y=len;tr.m.quaternion.setFromUnitVectors(upV,tmpV.normalize())}
+  const hL=sim.hL||0,hR=sim.hR||0;
+  T.rearGs.forEach((g,i)=>{g.rotation.x=sim.wAng;g.position.y=i?hL:hR});
+  T.rSprings.forEach(sp=>{const h=sp.sd>0?hL:hR;sp.m.position.y=-0.05+h;sp.m.scale.y=1.25-h});
+  T.beamG.rotation.z=(hL-hR)/5.6;T.beamG.position.y=-0.2+(hL+hR)/2;
+  T.bDia.position.z=-1.9+0.07*sim.brake;T.mcPis.position.z=-1.6+0.08*sim.brake;
+  if(!glowing('catConverter')){const cm=T.catCore.material;cm.emissive.setHex(0xff5a00);cm.emissiveIntensity=go?Math.max(0,Math.min(0.55,(sim.temp-35)/90)):0}
+}
+function updateHUD(){
+  const deg=sim.theta*180/Math.PI;let h='';
+  for(let i=0;i<4;i++){const s=STROKES[Math.floor(cyc(i,deg)/180)];h+=`<div class="cy" style="--c:${s[1]}"><b>${i+1}</b>${s[0]}</div>`}
+  const el=$('#cyls');if(el._h!==h){el.innerHTML=h;el._h=h}
+  $('#ringPos').style.left=(cyc(0,deg)/720*100)+'%';
+}
+function setRunning(on){sim.running=!!on;if(on)sim.step=null;syncToolbar()}
+function speedFromSlider(v){return 0.04+Math.pow(v/100,2)*5}
+function setSpeed(v){$('#spd').value=v;sim.speed=speedFromSlider(+v);$('#spdTxt').textContent='≈'+Math.round(sim.speed*60)+' rpm'}
+function stepStroke(){const deg=sim.theta*180/Math.PI;const to=(Math.floor(deg/180+1e-6)+1)*180*Math.PI/180;sim.running=false;sim.step={from:sim.theta,to,t0:performance.now(),dur:reduce?1:750};if(!state.xray){state.xray=true;applyVisual()}syncToolbar()}
+
+/* ---------------- Labels ---------------- */
+const lblEls={};let lblIds=[];
+function visiblePart(p){return (!p.internal||state.xray)&&(!p.carOnly||state.car)}
+function rebuildLabels(){
+  let ids=[];const fs=activeSet();
+  if(fs&&!(state.quiet&&!state.sys&&!state.labels))ids=[...fs];else if(state.labels)ids=PARTS.map(p=>p.id);
+  if(state.sel&&!ids.includes(state.sel))ids.push(state.sel);
+  ids=ids.filter(id=>P[id]&&visiblePart(P[id]));
+  for(const id in lblEls)lblEls[id].style.display='none';
+  ids.forEach(id=>{if(!lblEls[id]){const d=document.createElement('div');d.className='lbl';d.textContent=P[id].name;d.style.setProperty('--c',SYS[P[id].sys].c);d.addEventListener('click',()=>openPart(id));$('#labels').appendChild(d);lblEls[id]=d}});
+  lblIds=ids;
+}
+const ORIENT=[['Front of car (grille)',[0,0.05,2.75]],['Firewall · cabin behind',[0,1.68,-2.2]]];
+const orientEls=ORIENT.map(([t])=>{const d=document.createElement('div');d.className='lbl o';d.textContent=t;$('#labels').appendChild(d);return d});
+function placeLabels(){
+  const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV;
+  const place=(el,x,y,z)=>{v.set(x,y,z).project(T.camera);if(v.z>1||v.z<-1){el.style.visibility='hidden';return}el.style.visibility='visible';el.style.left=((v.x*0.5+0.5)*w)+'px';el.style.top=((-v.y*0.5+0.5)*h)+'px'};
+  lblIds.forEach(id=>{const o=T.partObj[id],el=lblEls[id];el.style.display='block';place(el,o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z)});
+  ORIENT.forEach(([,p],i)=>place(orientEls[i],p[0],p[1],p[2]));
+}
+
+/* ---------------- Toolbar ---------------- */
+function syncToolbar(){
+  const x=$('#bX'),r=$('#bRun'),l=$('#bLab');
+  x.classList.toggle('on',state.xray);x.setAttribute('aria-pressed',state.xray);
+  r.classList.toggle('on',sim.running);r.setAttribute('aria-pressed',sim.running);r.textContent=sim.running?'❚❚ Pause':'▶ Run engine';
+  l.classList.toggle('on',state.labels);l.setAttribute('aria-pressed',state.labels);
+  const fl=$('#bFlow');fl.classList.toggle('on',!!state.flows);fl.setAttribute('aria-pressed',!!state.flows);
+  const cb=$('#bCar');cb.classList.toggle('on',!!state.car);cb.setAttribute('aria-pressed',!!state.car);
+  const dv=$('#bDrive');dv.classList.toggle('on',sim.drive.on);dv.setAttribute('aria-pressed',sim.drive.on);
+  document.querySelectorAll('#sysChips .chip').forEach(c=>c.classList.toggle('on',(c.dataset.sys||null)===state.sys));
+}
+function renderSysChips(){
+  let h=`<button class="chip" data-sys="">All parts</button>`;
+  for(const k in SYS)h+=`<button class="chip" data-sys="${k}" style="--c:${SYS[k].c}"><i></i>${SYS[k].n}</button>`;
+  $('#sysChips').innerHTML=h;
+}
+$('#sysChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=b.dataset.sys||null;state.sys=(s&&state.sys!==s)?s:null;state.focus=null;state.flowSel=SYS2FLOW[state.sys]||null;flowLegend();applyVisual();
+  if(state.sys)frameSet(PARTS.filter(p=>p.sys===state.sys&&visiblePart(p)).map(p=>p.id));else resetView()});
+$('#bX').addEventListener('click',()=>{state.xray=!state.xray;applyVisual();if(state.xray&&!state.sel&&!state.sys)flyTo(new THREE.Vector3(...CAMS.engine[0]),new THREE.Vector3(...CAMS.engine[1]))});
+$('#bRun').addEventListener('click',()=>{sim.start=null;sim.fire=true;sim.pin=0;setRunning(!sim.running)});
+$('#bFlow').addEventListener('click',()=>{state.flows=!state.flows;state.flowSel=SYS2FLOW[state.sys]||null;if(state.flows&&!sim.running&&!sim.drive.on)setRunning(true);syncToolbar();flowLegend()});
+$('#bDrive').addEventListener('click',()=>{const on=!sim.drive.on;setDrive(on,on?{auto:null}:null);if(on&&!state.xray){state.xray=true;applyVisual();flyTo(new THREE.Vector3(...CAMS.drivetrain[0]),new THREE.Vector3(...CAMS.drivetrain[1]))}});
+$('#spd').addEventListener('input',e=>setSpeed(e.target.value));
+$('#bLab').addEventListener('click',()=>{state.labels=!state.labels;applyVisual()});
+$('#bCar').addEventListener('click',()=>{setCar(!state.car);state.sys=null;state.focus=null;applyVisual();resetView()});
+$('#steerIn').addEventListener('input',e=>setSteer(+e.target.value/100));
+$('#panel').addEventListener('input',e=>{const id=e.target.id;if(id==='steerL')setSteer(+e.target.value/100);if(id==='hvT'){cab.temp=+e.target.value/100;hvRead()}if(id==='hvF'){cab.fan=+e.target.value;hvRead()}});
+$('#bReset').addEventListener('click',()=>{state.sys=null;state.focus=null;applyVisual();resetView()});
+
+/* ---------------- Course nav ---------------- */
+function renderNav(){
+  let h='';MODS.forEach((m,mi)=>{h+=`<div class="mod"><h3>${mi+1} · ${m}</h3>`;
+    LESSONS.filter(l=>l.m===mi).forEach(l=>{h+=`<button class="les${prog.done[l.id]?' done':''}${state.lesson===l.id&&state.view&&state.view.type==='lesson'?' on':''}" data-lesson="${l.id}"><b>${prog.done[l.id]?'✓':l.i+1}</b><span>${l.t}</span></button>`});h+='</div>'});
+  $('#course').innerHTML=h;
+  const on=$('#course .les.on');if(on&&matchMedia('(max-width:900px)').matches)on.scrollIntoView({inline:'center',block:'nearest'});
+}
+$('#course').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)openLesson(b.dataset.lesson)});
+
+/* ---------------- Lessons ---------------- */
+function partChips(ids){return `<div class="pchips">${ids.map(id=>`<button class="pc${prog.seen[id]?' seen':''}" data-part="${id}" style="--c:${SYS[P[id].sys].c}"><i></i>${P[id].name}</button>`).join('')}</div>`}
+function quizHTML(key,p){const sh=shuffled(key,p.q.o.length),ans=key.startsWith('fq')?prog.fq[key]:prog.quiz[p.id];
+  let h=`<div class="qq">${p.q.q}</div>`;
+  sh.forEach(oi=>{let c='';if(ans!==undefined){if(oi===0)c=' ok';else if(oi===ans)c=' bad'}h+=`<button class="opt${c}" data-q="${key}" data-o="${oi}"${ans!==undefined?' disabled':''}>${p.q.o[oi]}</button>`});
+  if(ans!==undefined)h+=`<p class="exp"><b>${ans===0?'Correct.':'Not quite.'}</b> ${p.q.e}</p>`;return h}
+function applyScene(s){
+  state.xray=!!s.xray;state.quiet=!!s.quiet;state.dummy=!!s.dummy;resetCrash();state.wl=new Set();state.wlFlash=null;state.wlSel=null;state.quizW=null;state.flows=!!s.flows;state.flowSel=(typeof s.flows==='string'||Array.isArray(s.flows))?s.flows:null;sim.steerT=0;sim.absOn=false;setCar(!!s.car);sim.start=null;sim.fire=true;sim.pin=0;caption('');state.focus=s.focus?new Set(s.focus):null;state.sys=s.sys||null;state.labels=!!s.labels;state.sel=null;
+  setDrive(!!s.drive,s.drive||null);flowLegend();
+  if('run' in s)setRunning(s.run&&!reduce);if(s.speed)setSpeed(s.speed);
+  applyVisual();
+  if(s.cam==='reset')resetView();else if(s.cam&&CAMS[s.cam])flyTo(new THREE.Vector3(...CAMS[s.cam][0]),new THREE.Vector3(...CAMS[s.cam][1]));
+  else if(s.sys)frameSet(PARTS.filter(p=>p.sys===s.sys&&visiblePart(p)).map(p=>p.id));
+  else if(s.focus)frameSet(s.focus.filter(id=>visiblePart(P[id])));else resetView();
+}
+function openLesson(id,keepScene){
+  const l=L[id];if(!l)return;if(!keepScene||state.lesson!==id)state.ltab=0;state.lesson=id;state.view={type:'lesson',id};prog.last=id;save();
+  if(three&&!keepScene)applyScene(l.scene||{});
+  let h=`<p class="eyebrow">Module ${l.m+1} · Lesson ${l.i+1} of ${LESSONS.length}</p><h2>${l.t}</h2>${l.body}`;
+  if(l.extra==='cvt')h+=`<div class="cvt"><svg id="cvtSvg" viewBox="0 0 360 200" role="img" aria-label="CVT pulleys diagram"></svg><input type="range" id="cvtR" min="0" max="100" value="0" aria-label="CVT ratio from pulling away to cruising"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:#9aa1ab"><span>Pulling away</span><span>Cruising</span></div><p id="cvtTxt"></p></div><p style="font-size:14px;color:var(--muted)">Ratios are illustrative, not the City's exact figures.</p>`;
+  if(l.extra==='check')h+=CHECKS.map(([pid,t,s],i)=>`<div class="check"><input type="checkbox" id="chk${i}" data-chk="${i}"${prog.check[i]?' checked':''}><label for="chk${i}"><strong>${t}</strong><br><span>${s}</span></label><button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button></div>`).join('')+`<p class="note" style="margin-top:14px">The City has electric power steering, so there's no steering fluid to check. CVT fluid is checked and changed by the service centre.</p>`;
+  if(l.scene&&typeof l.scene.flows==='string'&&FLOWTXT[l.scene.flows])h+=`<div class="try"><b>Flow view:</b> ${FLOWTXT[l.scene.flows]}</div>`;
+  if(l.extra==='start')h+=`<div class="ctl"><button class="btn pri" data-act="start">▶ Watch a start</button><button class="btn" data-act="coldstart">Cold start</button></div><p style="font-size:14.5px;color:var(--muted)">X-ray is on: watch the purple pinion slide into the ring gear, the yellow current flow to the starter, and the first sparks.</p>`;
+  if(l.extra==='cool')h+=`<div class="ctl"><button class="btn pri" data-act="coldstart">▶ Cold start</button></div><div class="ecu" id="ecuRows" data-keys="temp,thermo,route,fan"></div><p style="font-size:13.5px;color:var(--muted)">Warm-up is sped up about 20 times so you don't have to wait.</p>`;
+  if(l.extra==='ecu')h+=`<div class="ctl"><button class="btn pri" data-act="coldstart">▶ Cold start</button><button class="btn" data-act="start">Start warm</button></div><div class="ecu" id="ecuRows" data-keys="rpm,cam,map,temp,o2a,o2b,knock,inj,adv,thermo"></div>
+<h4>Experiments</h4><div class="steps">
+${step(1,'Cold start','Coolant starts cold: idle runs higher, injector time is longer, and the O₂ sensor is still warming up (open loop). Watch them settle as it warms.','#3fd1c7')}
+${step(2,'Floor it','Press Drive in the toolbar, then Floor it. MAP pressure jumps toward outside air pressure, injector time stretches and spark advance is trimmed for the heavy load.','#ff8a1e')}
+${step(3,'Switch off','Pause the engine. MAP now reads outside air pressure (about 101 kPa at sea level), because nothing is sucking on the manifold.','#8a9099')}
+</div><p class="note">Values are illustrative, generated by this simulator to show how each reading behaves, not the City's real data.</p>`;
+  if(l.extra==='dash')h+=`<div class="ctl"><button class="btn pri" data-act="wsc" data-v="keyon">Ignition on</button><button class="btn" data-act="wsc" data-v="run">Engine running</button><button class="btn" data-act="wsc" data-v="quiz">Quiz me</button></div>
+<div class="ctl sm"><span>Simulate a fault:</span><button class="btn" data-act="wsc" data-v="alt">Alternator</button><button class="btn" data-act="wsc" data-v="hot">Overheating</button><button class="btn" data-act="wsc" data-v="mis">Misfire</button><button class="btn" data-act="wsc" data-v="fuel">Low fuel</button><button class="btn" data-act="wsc" data-v="abs">ABS</button></div>
+<div class="dash" id="dash">${WARN.map(w=>`<button class="wl" data-wl="${w.id}" style="--lc:${WCOL[w.col]}" aria-label="${w.n}">${iconSVG(w)}</button>`).join('')}</div><p class="note" id="dashMsg" aria-live="polite">Press "Ignition on" to see the bulb check, or click any light.</p><div id="wlCard"></div>`;
+  if(l.extra==='hvac')h+=`<label class="dl" style="color:var(--ink);grid-template-columns:90px minmax(0,1fr) 70px">Temperature <input type="range" id="hvT" min="0" max="100" value="${Math.round(cab.temp*100)}" aria-label="Temperature"><b id="hvTt"></b></label>
+<label class="dl" style="color:var(--ink);grid-template-columns:90px minmax(0,1fr) 70px">Fan <input type="range" id="hvF" min="0" max="4" step="1" value="${cab.fan}" aria-label="Fan speed"><b id="hvFt"></b></label>
+<div class="ctl"><button class="btn" data-act="hvAC" id="bAC"></button><button class="btn" data-act="hvRC" id="bRC"></button></div><div class="ecu" id="hvOut"></div><p style="font-size:13.5px;color:var(--muted)">Values are illustrative, for a hot 34 °C day.</p>`;
+  if(l.extra==='lights')h+=`<div class="ctl sm"><span>Lights</span>${[['off','Off'],['park','Parking'],['low','Low beam'],['high','High beam']].map(([v,t])=>`<button class="btn" data-act="lm" data-v="${v}">${t}</button>`).join('')}</div>
+<div class="ctl sm"><span>Indicators</span>${[['l','Left'],['haz','Hazards'],['r','Right'],['off','Off']].map(([v,t])=>`<button class="btn" data-act="ind" data-v="${v}">${t}</button>`).join('')}</div>
+<div class="ctl sm"><span>Wipers</span>${[['0','Off'],['1','Slow'],['2','Fast']].map(([v,t])=>`<button class="btn" data-act="wipe" data-v="${v}">${t}</button>`).join('')}<button class="btn" data-act="foot">Press brake</button></div>`;
+  if(l.extra==='crash')h+=`<div class="ctl"><button class="btn pri" data-act="crash">▶ Run crash test (slow motion)</button><button class="btn" data-act="crashReset">Reset</button></div>`;
+  if(l.extra==='trouble')h+=`<div class="ctl">${Object.entries(TREES).map(([k,t])=>`<button class="btn${state.tr&&state.tr.k===k?' pri':''}" data-act="tr" data-v="${k}">${t.t}</button>`).join('')}</div><div id="trBox"></div>`;
+  if(l.extra==='used')h+=`<p class="score" id="usedScore"></p>`+USED.map(([sec,items],si)=>`<h4>${sec}</h4>`+items.map(([t,tip,pid],ii)=>{const k=si+'_'+ii,on=!!prog.used[k];return `<div class="check"><input type="checkbox" id="u${k}" data-uchk="${k}"${on?' checked':''}><label for="u${k}"><strong>${t}</strong>${tip?`<br><span>${tip}</span>`:''}</label>${pid?`<button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button>`:'<span></span>'}</div>`}).join('')).join('')+`<div class="ctl"><button class="btn" data-act="usedReset">Clear all ticks</button></div>`;
+  if(l.extra==='myths'){let ok=0,n=0;h+=MYTHS.map(([q,tr,ex],i)=>{const a=prog.myth[i];if(a!==undefined){n++;if((a===1)===tr)ok++}return `<div class="quiz"><div class="qq">${i+1}. ${q}</div>${a===undefined?`<div class="ctl"><button class="btn" data-act="myth" data-i="${i}" data-v="1">True</button><button class="btn" data-act="myth" data-i="${i}" data-v="0">Myth</button></div>`:`<p class="exp"><b>${(a===1)===tr?'Correct':'Not quite'}: it\'s ${tr?'true':'a myth'}.</b> ${ex}</p>`}</div>`}).join('');
+    h+=`<p class="score">${n?ok+' of '+n+' right':''}${n===MYTHS.length?' · all done':''}</p><div class="ctl"><button class="btn" data-act="mythReset">Start again</button></div>`}
+  if(l.extra==='steer')h+=`<label class="dl" style="color:var(--ink);grid-template-columns:auto minmax(0,1fr) 48px">Steering <input type="range" id="steerL" min="-100" max="100" value="0" aria-label="Steering wheel"><b id="steerLT">0°</b></label>
+<div class="ctl"><button class="btn" data-act="steerTo" data-v="-1">Full right lock</button><button class="btn" data-act="steerTo" data-v="0">Straight</button><button class="btn" data-act="steerTo" data-v="1">Full left lock</button></div><p class="note" id="ackTxt">Wheels straight. Move the slider to turn.</p><p style="font-size:13.5px;color:var(--muted)">Angles are illustrative.</p>`;
+  if(l.extra==='bump')h+=`<div class="ctl"><button class="btn pri" data-act="bump" data-side="l">Bump: left rear</button><button class="btn" data-act="bump" data-side="r">Bump: right rear</button><button class="btn" data-act="bump" data-side="b">Bump: both rear</button></div>`;
+  if(l.extra==='brakes')h+=`<div class="ctl"><button class="btn pri" data-act="brk" data-b="normal">Normal stop from 60</button><button class="btn" data-act="brk" data-b="panic">Panic stop with ABS</button></div>`;
+  if(l.extra==='symptoms')h+=`<div class="steps">${SYMPT.map(([t,pid])=>`<button class="step" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><b class="n">!</b><div><strong>${t}</strong><span>Likely involves: ${P[pid].name} →</span></div></button>`).join('')}</div><p class="note">These are common causes, not a diagnosis. When in doubt, especially with brakes, oil pressure or overheating, get the car checked before driving on.</p>`;
+  if(l.extra==='final'){let sc=0,n=0;h+=FINAL.map((pid,i)=>{const k='fq'+i;if(prog.fq[k]!==undefined){n++;if(prog.fq[k]===0)sc++}return `<div class="quiz"><h4>Question ${i+1}</h4>${quizHTML(k,P[pid])}</div>`}).join('');
+    if(n===FINAL.length)h+=`<div class="quiz"><div class="score">${sc} / ${FINAL.length}</div><p>${sc>=Math.ceil(FINAL.length*0.55)?'Excellent. You know your way around the engine bay.':sc>=Math.ceil(FINAL.length*0.4)?'Solid. Revisit the lessons for the ones you missed.':'Good start. Work back through the part levels and try again.'}</p><button class="btn" data-act="retry">Retake quiz</button></div>`}
+  if(l.levels){const lt=Math.min(state.ltab||0,l.levels.length-1);h+=`<div class="depth" role="tablist">${l.levels.map((x,i)=>`<button role="tab" aria-selected="${i===lt}" class="${i===lt?'on':''}" data-ltab="${i}">${x.t}</button>`).join('')}</div><div class="lvl">${l.levels[lt].h}${lt<l.levels.length-1?`<button class="btn deeper" data-act="ldeeper">Go deeper: ${l.levels[lt+1].t.replace(/^\d · /,'')} ↓</button>`:''}</div>`}
+  if(l.parts)h=h+`<h4>Parts in this lesson</h4>`+partChips(l.parts);
+  h+=`<div class="nav2">${l.i>0?`<button class="btn" data-act="prev">← Previous</button>`:''}<button class="btn pri" data-act="next">${l.i<LESSONS.length-1?'Mark complete & continue →':'Mark course complete ✓'}</button></div>`;
+  $('#pin').innerHTML=h;$('#panel').scrollTop=0;
+  if(l.extra==='dash')renderDash();if(l.extra==='trouble')renderTrouble();if(l.extra==='used')usedScore();if(l.extra==='hvac'){syncCabBtns();hvRead()}if(l.extra==='lights')syncCabBtns();
+  if(l.extra==='cvt'){drawCVT(0);$('#cvtR').addEventListener('input',e=>drawCVT(e.target.value/100))}
+  renderNav();
+}
+function drawCVT(t){
+  const rd=26+44*t,rn=96-rd,ratio=rn/rd,x1=95,x2=265,y=92;
+  const pul=(x,r,lbl,c)=>`<circle cx="${x}" cy="${y}" r="${r+6}" fill="#2a2f37"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="10"/><circle cx="${x}" cy="${y}" r="7" fill="#9aa1ab"/><text x="${x}" y="186" text-anchor="middle" fill="#cfd4da" font-size="13" font-family="Barlow">${lbl}</text>`;
+  $('#cvtSvg').innerHTML=`<line x1="${x1}" y1="${y-rd}" x2="${x2}" y2="${y-rn}" stroke="#d8dde3" stroke-width="7"/><line x1="${x1}" y1="${y+rd}" x2="${x2}" y2="${y+rn}" stroke="#d8dde3" stroke-width="7"/>${pul(x1,rd,'Engine side','#ff5a4c')}${pul(x2,rn,'Wheel side','#7bd66b')}`;
+  $('#cvtTxt').innerHTML=`<b>${ratio.toFixed(2)} : 1</b> · ${ratio>1.6?'Like 1st gear: the engine turns much faster than the output, for strong pull from rest.':ratio>0.85?'Like a middle gear: brisk acceleration through town.':'Like top gear: the output turns faster than the engine, for quiet, economical cruising.'}`;
+}
+
+function relesson(){const p=$('#panel'),st=p.scrollTop,ws=window.scrollY;openLesson(state.lesson,true);p.scrollTop=st;window.scrollTo(0,ws);const sc=document.querySelector('#scTxt');if(sc&&sim.lastSc)sc.innerHTML=SCN[sim.lastSc][1]}
+/* ---------------- Part view ---------------- */
+const TABS=['1 · Basics','2 · How it works','3 · Deep dive','The City','Care'];
+const TF=['b','h','d','c','k'];
+const NEXT=['Go deeper: how it works ↓','Go deeper: the deep dive ↓','See it in the City →','How to look after it →',null];
+function openPart(id,tab=0){
+  const p=P[id];if(!p)return;
+  if(p.internal&&!state.xray)state.xray=true;
+  if(p.carOnly&&!state.car)setCar(true);
+  const fs=activeSet();if(fs&&!fs.has(id)){state.sys=null;state.focus=null}
+  state.sel=id;state.view={type:'part',id,tab};prog.seen[id]=1;save();
+  applyVisual();focusPart(id);renderPart();renderNav();
+}
+function renderPart(){
+  const v=state.view,p=P[v.id],l=L[state.lesson],sc=SYS[p.sys].c;
+  const rel=PARTS.filter(x=>x.sys===p.sys&&x.id!==p.id).map(x=>x.id);
+  let gauge='';for(let i=0;i<3;i++)gauge+=`<s class="${i<=Math.min(v.tab,2)?'f':''}"></s>`;
+  let h=`<button class="back" data-act="back">← Back to lesson: ${l.t}</button>
+  <p class="eyebrow" style="--c:${sc}"><i></i>${SYS[p.sys].n}${p.internal?' · inside the engine (X-ray)':''}</p>
+  <h2>${p.name}</h2><p class="tag">${p.tag}</p>
+  <div class="depth" role="tablist">${TABS.map((t,i)=>`<button role="tab" aria-selected="${i===v.tab}" class="${i===v.tab?'on':''}" data-tab="${i}">${t}</button>`).join('')}</div>
+  <div class="lvl">${v.tab<3?`<div class="gauge">Depth ${gauge}</div>`:''}<p>${p[TF[v.tab]]}</p>
+  ${NEXT[v.tab]?`<button class="btn deeper" data-act="deeper">${NEXT[v.tab]}</button>`:''}</div>
+  ${p.act?`<div class="ctl">${p.act.map(([a,t])=>`<button class="btn pri" data-act="${a}">${t}</button>`).join('')}</div>`:''}
+  <div class="quiz"><h4>Quick check</h4>${quizHTML(p.id,p)}</div>`;
+  if(rel.length)h+=`<h4>Also in ${SYS[p.sys].n.toLowerCase()}</h4>`+partChips(rel);
+  $('#pin').innerHTML=h;
+}
+
+/* ---------------- Panel events ---------------- */
+$('#panel').addEventListener('click',e=>{
+  const t=e.target.closest('button,input');if(!t)return;
+  if(t.dataset.lesson){openLesson(t.dataset.lesson);return}
+  if(t.dataset.uchk!==undefined){prog.used[t.dataset.uchk]=t.checked;save();usedScore();return}
+  if(t.dataset.wl){state.wlSel=t.dataset.wl;renderDash();return}
+  if(t.dataset.part){openPart(t.dataset.part);$('#panel').scrollTop=0;return}
+  if(t.dataset.tab){state.view.tab=+t.dataset.tab;renderPart();return}
+  if(t.dataset.ltab){state.ltab=+t.dataset.ltab;relesson();return}
+  if(t.dataset.q){const k=t.dataset.q,o=+t.dataset.o;if(k.startsWith('fq')){prog.fq[k]=o;save();openLesson(state.lesson,true)}else{prog.quiz[k]=o;save();renderPart()}return}
+  if(t.dataset.chk!==undefined){prog.check[t.dataset.chk]=t.checked;save();return}
+  const a=t.dataset.act;if(!a)return;
+  if(a==='deeper'){state.view.tab=Math.min(4,state.view.tab+1);renderPart();return}
+  if(a==='back'){openLesson(state.lesson);return}
+  if(a==='play'){setRunning(!sim.running);if(sim.running&&!state.xray){state.xray=true;applyVisual()}return}
+  if(a==='step'){stepStroke();return}
+  if(a==='sc'){runScenario(t.dataset.sc);return}
+  if(a==='start'){startEngine(false);return}
+  if(a==='coldstart'){startEngine(true);return}
+  if(a==='steerTo'){setSteer(+t.dataset.v);return}
+  if(a==='bump'){sim.bump={t0:performance.now(),side:t.dataset.side};return}
+  if(a==='lm'){cab.lm=t.dataset.v;syncCabBtns();return}
+  if(a==='ind'){cab.ind=t.dataset.v;syncCabBtns();return}
+  if(a==='wipe'){cab.wipe=+t.dataset.v;syncCabBtns();return}
+  if(a==='foot'){cab.footB=1;clearTimeout(cab.ft);cab.ft=setTimeout(()=>{cab.footB=0},2200);return}
+  if(a==='hvAC'){cab.ac=!cab.ac;syncCabBtns();hvRead();return}
+  if(a==='hvRC'){cab.rc=!cab.rc;syncCabBtns();hvRead();return}
+  if(a==='crash'){startCrash();return}
+  if(a==='crashReset'){resetCrash();return}
+  if(a==='wsc'){dashScenario(t.dataset.v);return}
+  if(a==='wq'){dashAnswer(t.dataset.v);return}
+  if(a==='tr'){state.tr={k:t.dataset.v,path:[TREES[t.dataset.v].root],ans:[]};document.querySelectorAll('[data-act=tr]').forEach(b=>b.classList.toggle('pri',b.dataset.v===t.dataset.v));trScene(null);renderTrouble();return}
+  if(a==='tq'){const s2=state.tr,T=TREES[s2.k],nd=T.n[s2.path[s2.path.length-1]],o=nd.o[+t.dataset.v];s2.path.push(o[1]);s2.ans.push(o[0]);const nx=T.n[o[1]];trScene(nx.q?null:nx.p);renderTrouble();return}
+  if(a==='trBack'){const s2=state.tr;s2.path.pop();s2.ans.pop();trScene(null);renderTrouble();return}
+  if(a==='usedReset'){prog.used={};save();relesson();return}
+  if(a==='myth'){prog.myth[t.dataset.i]=+t.dataset.v;save();relesson();return}
+  if(a==='mythReset'){prog.myth={};save();relesson();return}
+  if(a==='brk'){const panic=t.dataset.b==='panic';setDrive(true,{v:panic?80:60,thr:0,auto:{to:0,rate:panic?13:10}});sim.absOn=panic;sim.running=true;state.flows=true;state.flowSel='brake';flowLegend();syncToolbar();
+    caption(panic?'Panic stop: ABS senses the wheels about to lock and pulses the pressure many times a second, so you can still steer.':'Normal stop: pressure rises smoothly at all four wheels; ABS stays out of the way.');return}
+  if(a==='ldeeper'){state.ltab=(state.ltab||0)+1;relesson();return}
+  if(a==='retry'){prog.fq={};save();openLesson(state.lesson,true);return}
+  const l=L[state.lesson];
+  if(a==='prev'&&l.i>0)openLesson(LESSONS[l.i-1].id);
+  if(a==='next'){prog.done[l.id]=1;save();if(l.i<LESSONS.length-1)openLesson(LESSONS[l.i+1].id);else renderNav()}
+});
+
+/* ---------------- 3D interaction + loop ---------------- */
+function hitPart(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClientRect();T.mouse.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);T.ray.setFromCamera(T.mouse,T.camera);const h=T.ray.intersectObjects(T.pick,false);return h.length?h[0].object.userData.part:null}
+function initInteraction(){
+  const el=three.renderer.domElement,tip=$('#tip');let down=null,last=null,dragging=false,lastTap=null;
+  el.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};dragging=true});
+  el.addEventListener('pointermove',e=>{last=e;if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4)tip.style.display='none'});
+  el.addEventListener('pointerleave',()=>{last=null;tip.style.display='none';if(state.hover){state.hover=null;applyVisual()}});
+  window.addEventListener('pointerup',e=>{dragging=false;if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);const dt=performance.now()-down.t;down=null;
+    if(e.target===el&&mv<6&&dt<600){const id=hitPart(e.clientX,e.clientY),now=performance.now(),dbl=lastTap&&now-lastTap.t<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<28;
+      lastTap=dbl?null:{t:now,x:e.clientX,y:e.clientY};if(dbl){if(id)focusClose(id);else zoomAtScreen(e.clientX,e.clientY,0.55,true)}else if(id)openPart(id)}});
+  $('#view').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();let dy=e.deltaY;if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=100;
+    zoomAtScreen(e.clientX,e.clientY,Math.exp(Math.max(-0.4,Math.min(0.4,dy*(e.ctrlKey?0.01:0.0015)))),false)},{passive:false,capture:true});
+  three.controls.addEventListener('start',()=>{tween=null});
+  return ()=>{ // per-frame hover
+    if(!last||down||last.pointerType==='touch')return;const id=hitPart(last.clientX,last.clientY);
+    if(id!==state.hover){state.hover=id;applyVisual();el.style.cursor=id?'pointer':'grab'}
+    if(id){const r=$('#stage').getBoundingClientRect();tip.innerHTML=`${P[id].name}<small>${SYS[P[id].sys].n} · click to learn</small>`;tip.style.display='block';
+      let x=last.clientX-r.left+14,y=last.clientY-r.top+14;if(x>r.width-200)x-=220;tip.style.left=x+'px';tip.style.top=y+'px'}else tip.style.display='none';
+    last=null;
+  };
+}
+function resize(){if(!three)return;const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix()}
+
+/* ---------------- Start sequence, warm-up, flows, ECU ---------------- */
+const CAPS=[[0,'Key to START: the solenoid pushes the starter pinion into the flywheel ring gear.'],[0.5,'The starter cranks the engine. Crank and cam sensors tell the ECU where each piston is.'],[1.9,'Injectors spray, plugs spark: the engine fires and runs on its own.'],[2.7,'Pinion springs back. Idle settles and the alternator takes over charging.']];
+function caption(t){const c=$('#cap');if(!c)return;c.textContent=t;c.style.display=t?'block':'none'}
+function thermoOpen(){return Math.max(0,Math.min(1,(sim.temp-82)/8))}
+function startEngine(cold){setDrive(false);if(cold)sim.temp=25;sim.running=false;sim.fire=false;sim.start={t0:performance.now(),ci:-1};
+  const v=state.view||{},ctx=(v.type==='lesson'&&state.lesson==='st')||(v.type==='part'&&['starter','crankSensor','battery'].includes(v.id));
+  if(ctx){if(!state.xray){state.xray=true;applyVisual()}state.flows=true;state.flowSel='electric';if(three)flyTo(new THREE.Vector3(...CAMS.starter[0]),new THREE.Vector3(...CAMS.starter[1]))}
+  syncToolbar();flowLegend()}
+function tickStart(now,dt){const st=sim.start,e=(now-st.t0)/1000;
+  let ci=0;CAPS.forEach((c,i)=>{if(e>=c[0])ci=i});if(ci!==st.ci){st.ci=ci;caption(CAPS[ci][1])}
+  if(e<0.5){sim.pin=Math.min(1,e/0.4)}
+  else if(e<1.9){sim.pin=1;sim.arm+=dt*2*Math.PI*6;sim.theta+=dt*2*Math.PI*0.55}
+  else if(e<2.7){sim.fire=true;sim.pin=1;sim.arm+=dt*2*Math.PI*3;sim.theta+=dt*2*Math.PI*(0.55+(e-1.9)*0.3)}
+  else{sim.pin=Math.max(0,1-(e-2.7)/0.3);sim.theta+=sim.speed*2*Math.PI*dt;sim.arm+=dt*2*Math.PI*Math.max(0,2-(e-2.7)*4);
+    if(e>3.0){sim.pin=0;sim.start=null;sim.running=true;state.flowSel=state.flowSel||SYS2FLOW[state.sys]||null;syncToolbar();flowLegend();setTimeout(()=>{if(!sim.start)caption('')},3500)}}}
+function tickMisc(now,dt){
+  const go=sim.running||!!sim.start;
+  if(go&&!sim.start&&sim.temp<90)sim.temp+=dt*(sim.temp<82?3.5:Math.max(0.15,(90-sim.temp)*0.6));
+  if(!go&&sim.temp>30)sim.temp-=dt*0.05;
+  const d=sim.drive,bt=(d.on&&d.auto&&d.auto.to===0&&(d.auto.rate||0)>=10)?1:0;sim.brake+=(bt-sim.brake)*Math.min(1,dt*8);
+  if(sim.absOn&&(!d.on||d.v<=0.5)){sim.absOn=false;setTimeout(()=>{if(!sim.start)caption('')},1500)}
+  sim.steer+=(sim.steerT-sim.steer)*Math.min(1,dt*5);
+  if(sim.bump){const e=(now-sim.bump.t0)/1000,h=e<0.9?0.4*Math.sin(Math.PI*e/0.9):0;sim.hL=sim.bump.side!=='r'?h:0;sim.hR=sim.bump.side!=='l'?h:0;if(e>=0.9){sim.bump=null;sim.hL=sim.hR=0}}
+  if(now-(sim.stT||0)>120){sim.stT=now;const dg=Math.abs(sim.steer)*0.6*57.3,inn=Math.round(dg*1.15),out=Math.round(dg*0.87),txt=Math.round(sim.steer*0.6*57.3)+'°';
+    const a=$('#stTxt');if(a)a.textContent=txt;const b=document.getElementById('steerLT');if(b)b.textContent=txt;
+    const c=document.getElementById('ackTxt');if(c)c.innerHTML=Math.abs(sim.steer)<0.03?'Wheels straight. Move the slider to turn.':`Steering ${sim.steer>0?'left':'right'}: inner (${sim.steer>0?'left':'right'}) wheel <b>${inn}°</b>, outer wheel <b>${out}°</b>. The inner wheel turns more because it follows a tighter circle.`}
+  const FL=three.flows,want=state.flows?(state.flowSel?[].concat(state.flowSel):Object.keys(FL.F)):[];
+  const eng=d.on&&sim.ds?sim.ds.eng:800,rate=sim.start?1.4:(go?Math.max(0.6,Math.min(3,eng/1000)):0);
+  FL.setOn('coolant','rad',thermoOpen()>0.05);FL.setOn('electric','crank',!!sim.start);FL.setOn('electric','charge',go&&!sim.start);FL.setOn('electric','feed',go);
+  const u=Math.max(0,Math.min(1,(sim.temp-25)/65));FL.F.coolant.mat.color.setRGB(0.3+0.7*u,0.64-0.3*u,1-0.78*u);
+  const bk=Math.max(sim.brake,cab.footB),acEff=cab.ac&&go;FL.setOn('cabin','fresh',!cab.rc);FL.setOn('cabin','recirc',cab.rc);
+  const cc=FL.F.cabin.mat.color;cc.setHex(acEff?0x6fb8ff:0xc4cad2);if(sim.temp>40)cc.lerp(new THREE.Color(0xff9a5c),cab.temp);
+  for(const k in FL.F){FL.F[k].im.visible=want.includes(k)&&(k!=='brake'||bk>0.05)&&(k!=='cabin'||(go&&cab.fan>0));FL.update(k,dt,k==='brake'?bk*1.5:k==='cabin'?cab.fan*0.45:rate)}
+  updateCabin(now,dt);
+  if(now-(sim.ecuT||0)>160){sim.ecuT=now;ecuPanel(now)}}
+const FLOWNAMES={air:['Air','#8fd3ff'],fuel:['Fuel','#ffa23a'],exhaust:['Exhaust','#d8a070'],coolant:['Coolant','#4da3ff'],oil:['Oil','#f0b429'],electric:['Current','#fff36b'],brake:['Brake fluid','#ff7aa8'],cabin:['Cabin air','#8fd3ff'],data:['Data messages','#22d3ee']};
+function flowLegend(){const el=$('#flowLeg');if(!el)return;if(!state.flows){el.style.display='none';return}
+  const ks=state.flowSel?[].concat(state.flowSel):Object.keys(FLOWNAMES);el.innerHTML=ks.map(k=>`<span><i style="background:${FLOWNAMES[k][1]}"></i>${FLOWNAMES[k][0]}</span>`).join('');el.style.display='flex'}
+function ecuVals(now){const go=sim.running||!!sim.start,d=sim.drive,thr=d.on?d.thr:0,T=sim.temp;
+  const idle=Math.round(750+Math.max(0,70-T)*6);
+  const rpm=!go?0:sim.start?(sim.fire?idle:220):(d.on&&sim.ds&&d.v>=0.5?Math.round(sim.ds.eng):Math.round(idle+(d.on?thr*1600:0)));
+  const st=STROKES[Math.floor(cyc(0,sim.theta*180/Math.PI)/180)][0];
+  const map=!go?101:Math.round(32+66*thr);
+  const warm=T>=40&&go&&!sim.start;
+  const o2a=!go?'0.00 V':!warm?'Warming up (open loop)':(0.45+0.4*Math.sin(now/1000*2*Math.PI*1.2)).toFixed(2)+' V '+(Math.sin(now/1000*2*Math.PI*1.2)>0?'(rich)':'(lean)');
+  const o2b=!go?'0.00 V':!warm?'Warming up':(0.66+0.02*Math.sin(now/700)).toFixed(2)+' V (steady)';
+  const inj=!go?'0 ms':((2.4+9*thr)*(1+Math.max(0,80-T)/90)).toFixed(1)+' ms';
+  const adv=!go?'—':Math.round(8+Math.min(rpm,4500)/4500*22-thr*8)+'° before top';
+  const op=thermoOpen();
+  return {rpm:['Crankshaft sensor','Engine speed',rpm.toLocaleString('en-IN')+' rpm'],cam:['Camshaft sensor','Cylinder 1 is on its',go?st.toLowerCase()+' stroke':'— (engine off)'],
+    map:['MAP sensor','Manifold pressure',map+' kPa'+(!go?' (outside air)':thr>0.8?' (near outside air)':thr<0.05?' (strong vacuum)':'')],
+    temp:['Coolant temp sensor','Coolant',Math.round(T)+' °C'+(T<60?' (cold)':T<82?' (warming)':' (normal)')],
+    o2a:['O₂ sensor, before cat','Signal',o2a],o2b:['O₂ sensor, after cat','Signal',o2b],knock:['Knock sensor','Knock','None detected'],
+    inj:['ECU output','Injector open time',inj],adv:['ECU output','Spark advance',adv],
+    thermo:['Thermostat','Valve',op<=0?'Closed':op>=1?'Fully open':Math.round(op*100)+'% open'],
+    route:['Coolant route','Flowing through',op>0.05?'Engine + radiator':'Engine only (warming up)'],
+    fan:['Cooling fans','Status',go?'Running when needed':'Off']}}
+function ecuPanel(now){const el=document.getElementById('ecuRows');if(!el)return;const v=ecuVals(now);
+  el.innerHTML=el.dataset.keys.split(',').map(k=>`<div class="er"><span>${v[k][0]}</span><em>${v[k][1]}</em><b>${v[k][2]}</b></div>`).join('')}
+
+/* ---------------- Stage 3: cabin, dashboard, safety ---------------- */
+const cab={temp:0.3,fan:2,ac:true,rc:false,lm:'off',ind:'off',wipe:0,wA:0,wDir:1,footB:0,crash:null};
+state.wl=new Set();
+function iconSVG(w){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${w.p}" fill="${w.fill?'currentColor':'none'}" stroke="${w.fill?'none':'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>${w.txt?`<text x="12" y="${w.txt.length>1?14.8:15.5}" text-anchor="middle" font-size="${w.txt.length>1?6.2:8}" font-weight="800" fill="currentColor" font-family="Barlow,sans-serif">${w.txt}</text>`:''}</svg>`}
+function litNow(now){const s2=new Set(state.wl);if(state.wlFlash&&Math.floor(now/350)%2)s2.delete(state.wlFlash);
+  if(['park','low','high'].includes(cab.lm))s2.add('head');if(cab.lm==='high')s2.add('high');if(cab.ind!=='off'&&Math.floor(now/400)%2===0)s2.add('turn');return s2}
+function renderDash(){const el=document.getElementById('dash');if(!el)return;const lit=litNow(performance.now());
+  el.querySelectorAll('.wl').forEach(b=>{b.classList.toggle('lit',lit.has(b.dataset.wl));b.classList.toggle('sel',state.wlSel===b.dataset.wl)});
+  const card=document.getElementById('wlCard');if(!card)return;const w=WARN.find(x=>x.id===state.wlSel);
+  if(!w||state.quizW){if(!state.quizW)card.innerHTML='';return}
+  card.innerHTML=`<div class="quiz" style="--lc:${WCOL[w.col]}"><div class="wlh"><span class="wli" style="color:${WCOL[w.col]}">${iconSVG(w)}</span><div><h4 style="margin:0">${w.n}</h4><div style="font-size:13.5px;color:var(--muted)">${WMEAN[w.col]}</div></div></div><p><b>What it means:</b> ${w.what}</p><p><b>What to do:</b> ${w.act}</p>${w.part&&P[w.part]?`<button class="pc" data-part="${w.part}" style="--c:${SYS[P[w.part].sys].c}"><i></i>Show: ${P[w.part].name}</button>`:''}</div>`}
+function dashMsg(t){const m=document.getElementById('dashMsg');if(m)m.innerHTML=t}
+function dashScenario(v){clearTimeout(state.wlT);state.wlFlash=null;state.quizW=null;const warn=WARN.filter(w=>!['head','high','turn'].includes(w.id));
+  if(v==='keyon'){state.wl=new Set(warn.map(w=>w.id));dashMsg('<b>Bulb check:</b> with the ignition on, nearly every warning light comes on for a few seconds to prove it works.');
+    state.wlT=setTimeout(()=>{state.wl=new Set(['battery','oil','mil','belt','park']);dashMsg('<b>Ignition on, engine off:</b> charging, oil pressure and check-engine stay lit because the engine isn\'t running yet. The seatbelt and parking-brake lights are on too. The airbag light went out: its self-test passed.');renderDash()},2600)}
+  else if(v==='run'){state.wl=new Set();dashMsg('<b>Engine running, belt fastened, parking brake off:</b> all clear. Any warning light from now on means a system is reporting a problem.')}
+  else if(v==='quiz'){const w=warn[Math.floor(Math.random()*warn.length)];state.wl=new Set([w.id]);state.quizW=w.id;state.wlSel=null;
+    const opts=[w.id];while(opts.length<3){const o=warn[Math.floor(Math.random()*warn.length)].id;if(!opts.includes(o))opts.push(o)}opts.sort(()=>Math.random()-0.5);
+    dashMsg('<b>Quiz:</b> which warning light is on?');const card=document.getElementById('wlCard');if(card)card.innerHTML=`<div class="quiz">${opts.map(o=>`<button class="opt" data-act="wq" data-v="${o}">${WARN.find(x=>x.id===o).n}</button>`).join('')}</div>`}
+  else{const map={alt:['battery','<b>Alternator failure:</b> the charging light comes on while driving.'],hot:['temp','<b>Overheating:</b> the temperature warning lights up.'],mis:['mil','<b>Severe misfire:</b> the check-engine light <b>flashes</b>.'],fuel:['fuel','<b>Low fuel:</b> the amber fuel light comes on.'],abs:['abs','<b>ABS fault:</b> the amber ABS light stays on.']}[v];
+    state.wl=new Set([map[0]]);if(v==='mis')state.wlFlash='mil';state.wlSel=map[0];dashMsg(map[1])}
+  renderDash()}
+function dashAnswer(v){const ok=v===state.quizW,w=WARN.find(x=>x.id===state.quizW);state.quizW=null;state.wlSel=w.id;renderDash();
+  dashMsg(ok?'<b>Correct!</b> Press "Quiz me" for another.':`<b>Not quite:</b> that one is <b>${w.n}</b>. Press "Quiz me" to try another.`)}
+function syncCabBtns(){document.querySelectorAll('[data-act=lm]').forEach(b=>b.classList.toggle('pri',b.dataset.v===cab.lm));document.querySelectorAll('[data-act=ind]').forEach(b=>b.classList.toggle('pri',b.dataset.v===cab.ind));
+  document.querySelectorAll('[data-act=wipe]').forEach(b=>b.classList.toggle('pri',+b.dataset.v===cab.wipe));
+  const a=document.getElementById('bAC');if(a){a.textContent='AC: '+(cab.ac?'on':'off');a.classList.toggle('pri',cab.ac)}const r=document.getElementById('bRC');if(r){r.textContent='Air: '+(cab.rc?'recirculate':'fresh');r.classList.toggle('pri',cab.rc)}}
+function hvRead(){const el=document.getElementById('hvOut');if(!el)return;const go=sim.running||!!sim.start,acEff=cab.ac&&go,heat=go&&sim.temp>40?Math.min(sim.temp-25,60):34;
+  let vt=acEff?8:34;vt=vt+(Math.max(vt,heat)-vt)*cab.temp;const t=document.getElementById('hvTt');if(t)t.textContent=cab.temp<0.2?'Coldest':cab.temp<0.45?'Cool':cab.temp<0.65?'Mild':cab.temp<0.85?'Warm':'Hottest';
+  const f=document.getElementById('hvFt');if(f)f.textContent=cab.fan?'Speed '+cab.fan:'Off';
+  const rows=[['Air at the vents',cab.fan&&go?'≈ '+Math.round(vt)+' °C':go?'No airflow (fan off)':'Engine off'],['AC compressor',acEff?'Running (evaporator cold)':cab.ac?'Needs the engine running':'Off'],['Air source',cab.rc?'Recirculating cabin air':'Fresh air from outside'],['Blend door',Math.round(cab.temp*100)+'% of the air through the heater core']];
+  el.innerHTML=rows.map(r=>`<div class="er"><em>${r[0]}</em><b>${r[1]}</b></div>`).join('')}
+const CRASHCAPS=[[0,'Approaching the barrier (slow motion).'],[0.6,'0 ms · Impact. The yellow front crumple zone starts to fold, absorbing energy.'],[1.0,'≈15 ms · Crash sensors and the airbag unit decide this crash is serious enough.'],[1.4,'≈20 ms · Seatbelt pretensioners fire, pulling the slack out of the belts.'],[1.8,'≈30 ms · Airbags fully inflated, before the occupant reaches them.'],[2.6,'≈60 ms · The occupant moves into the bag; the belt\'s load limiter gives a little.'],[4.2,'≈100 ms · The bags vent and deflate. The red safety cage has kept its shape.']];
+function startCrash(){resetCrash();cab.crash={t0:performance.now(),ci:-1};three.barrier.visible=true}
+function resetCrash(){cab.crash=null;if(!three)return;const T=three;T.crumpleF.scale.z=1;T.bags.forEach(b=>b.scale.setScalar(0.001));T.dummyG.rotation.x=0;T.barrier.position.z=7;T.barrier.visible=!!state.dummy&&state.car;
+  T.srsM.emissiveIntensity=0;T.beltM.emissiveIntensity=0;caption('')}
+const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
+function updateCabin(now,dt){const T=three,go=sim.running||!!sim.start;
+  T.blower.rotation.y+=dt*(go?cab.fan:0)*5;T.blendDoor.rotation.z=(cab.temp-0.5)*1.3;T.recircDoor.rotation.z=cab.rc?-0.85:0;
+  if(!glowing('hvacUnit')){const em=T.evapMesh.material;em.emissive.setHex(0x2a6bff);em.emissiveIntensity=(cab.ac&&go)?0.6:0}
+  const brk=Math.max(sim.brake,cab.footB),lm=cab.lm,blink=Math.floor(now/400)%2===0,L=T.lamps;
+  if(!glowing('lights')){L.hm.emissive.setHex(0xfff0c0);L.hm.emissiveIntensity=lm==='off'?0.03:lm==='park'?0.3:lm==='low'?1.1:1.6;
+    L.tm.emissive.setHex(0xff2a1a);L.tm.emissiveIntensity=Math.max(lm==='off'?0.08:0.5,brk>0.2?1.8:0);
+    const onL=cab.ind==='l'||cab.ind==='haz',onR=cab.ind==='r'||cab.ind==='haz';L.imL.emissive.setHex(0xffa000);L.imR.emissive.setHex(0xffa000);L.imL.emissiveIntensity=onL&&blink?1.5:0;L.imR.emissiveIntensity=onR&&blink?1.5:0}
+  L.beams.forEach(b=>{b.visible=state.car&&(lm==='low'||lm==='high');b.rotation.x=lm==='low'?0.1:0;b.material.opacity=lm==='high'?0.13:0.09});
+  if(cab.wipe>0){cab.wA+=dt*cab.wDir*(cab.wipe===2?3.2:1.5);if(cab.wA>1.55){cab.wA=1.55;cab.wDir=-1}if(cab.wA<0){cab.wA=0;cab.wDir=1}}else{cab.wA=Math.max(0,cab.wA-dt*2);cab.wDir=1}
+  T.wiperArms.forEach(a=>a.rotation.z=cab.wA);
+  T.brakePedal.rotation.x=-0.3*brk;T.accPedal.rotation.x=-0.35*(sim.drive.on?sim.drive.thr:0);
+  T.dummyG.visible=state.car&&!!state.dummy;
+  if(!cab.crash)T.barrier.visible=state.car&&!!state.dummy;
+  if(cab.crash){const e=(now-cab.crash.t0)/1000,e0=e-0.6;let ci=0;CRASHCAPS.forEach((c,i)=>{if(e>=c[0])ci=i});if(ci!==cab.crash.ci){cab.crash.ci=ci;caption(CRASHCAPS[ci][1])}
+    const crush=0.42*sm(0,1.6,e0);T.crumpleF.scale.z=1-crush;const bump=-1.4+4.25*(1-crush)+0.51;T.barrier.position.z=e0<0?bump+(-e0)*6:bump;
+    T.srsM.emissiveIntensity=(e0>0.35&&e0<1.4&&Math.floor(now/120)%2)?1.4:0;T.beltM.emissiveIntensity=e0>0.75?0.9:0;
+    const inf=sm(1.1,1.45,e0)*(1-0.45*sm(3.4,5.0,e0));T.bags.forEach(b=>{const sc=b.userData.sc;b.scale.set(Math.max(0.001,inf*sc[0]),Math.max(0.001,inf*sc[1]),Math.max(0.001,inf*sc[2]))});
+    T.dummyG.rotation.x=0.5*sm(1.5,2.8,e0)*(1-0.7*sm(3.6,5.2,e0))-0.05*sm(0.75,1.0,e0);
+    if(e0>6.5&&!cab.crash.done){cab.crash.done=true;setTimeout(()=>{if(cab.crash&&cab.crash.done)caption('')},3000)}}
+  if(state.car&&now-(cab.cT||0)>120){cab.cT=now;drawCluster(now)}
+  if(now-(cab.dT||0)>200){cab.dT=now;renderDash();if(document.getElementById('hvOut'))hvRead()}}
+let WP2D=null;
+function curRpm(){const go=sim.running||!!sim.start,d=sim.drive;if(!go)return 0;if(sim.start)return sim.fire?900:220;if(d.on&&sim.ds)return sim.ds.eng;return 750+Math.max(0,70-sim.temp)*6}
+function drawCluster(now){const T=three,c=T.clusterCv.getContext('2d'),W=512,H=200;if(!WP2D)WP2D=WARN.map(w=>new Path2D(w.p));
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#07090b';c.fillRect(0,0,W,H);
+  const dial=(cx,cy,r,f,lab,n,lbl)=>{c.strokeStyle='#2a3038';c.lineWidth=6;c.beginPath();c.arc(cx,cy,r,0.75*Math.PI,2.25*Math.PI);c.stroke();
+    c.strokeStyle='#cfd6de';c.lineWidth=2;for(let i=0;i<=n;i++){const a=0.75*Math.PI+i/n*1.5*Math.PI;c.beginPath();c.moveTo(cx+Math.cos(a)*(r-10),cy+Math.sin(a)*(r-10));c.lineTo(cx+Math.cos(a)*(r-2),cy+Math.sin(a)*(r-2));c.stroke();
+      c.fillStyle='#8c96a3';c.font='600 12px Barlow,sans-serif';c.textAlign='center';c.fillText(lbl(i),cx+Math.cos(a)*(r-24),cy+Math.sin(a)*(r-24)+4)}
+    const a=0.75*Math.PI+Math.min(1,f)*1.5*Math.PI;c.strokeStyle='#ff5a4c';c.lineWidth=3;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*(r-8),cy+Math.sin(a)*(r-8));c.stroke();
+    c.fillStyle='#cfd6de';c.font='600 12px Barlow,sans-serif';c.fillText(lab,cx,cy+42)};
+  dial(96,100,82,curRpm()/8000,'rpm ×1000',8,i=>i);dial(416,100,82,(sim.drive.on?sim.drive.v:0)/200,'km/h',10,i=>i%2?'':i*20);
+  const lit=litNow(now);WARN.forEach((w,i)=>{const x=256-62+(i%4)*32,y=24+Math.floor(i/4)*34,on=lit.has(w.id),col=on?WCOL[w.col]:'#1c2128';
+    c.setTransform(26/24,0,0,26/24,x,y);c.lineWidth=1.8;c.lineCap='round';c.lineJoin='round';if(w.fill){c.fillStyle=col;c.fill(WP2D[i])}else{c.strokeStyle=col;c.stroke(WP2D[i])}
+    if(w.txt){c.fillStyle=col;c.font=`800 ${w.txt.length>1?6.2:8}px Barlow,sans-serif`;c.textAlign='center';c.fillText(w.txt,12,w.txt.length>1?14.8:15.5)}c.setTransform(1,0,0,1,0,0)});
+  c.fillStyle='#e9edf1';c.font='800 18px Barlow,sans-serif';c.textAlign='center';c.fillText(sim.drive.on?'D':'P',256,188);T.clusterTx.needsUpdate=true}
+
+/* ---------------- Boot ---------------- */
+renderSysChips();updateProgress();
+three=build3D();
+if(three){
+  upV=new THREE.Vector3(0,1,0);tmpV=new THREE.Vector3();colA=new THREE.Color();colB=new THREE.Color();
+  $('#load').style.display='none';
+  const ro=new ResizeObserver(resize);ro.observe($('#view'));resize();
+  const hover=initInteraction();
+  setSpeed(22);updateEngine();
+  let prev=performance.now();
+  const ease=k=>k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+    if(tween){const k=Math.min(1,(now-tween.t0)/tween.dur),e=ease(k);three.camera.position.lerpVectors(tween.fp,tween.tp,e);three.controls.target.lerpVectors(tween.ft,tween.tt,e);if(k>=1)tween=null}
+    const d=sim.drive;
+    if(sim.start)tickStart(now,dt);
+    else if(d.on){if(sim.running){if(d.auto){const to=d.auto.to,rate=d.auto.rate||(2.5+d.thr*7),dir=Math.sign(to-d.v);d.v+=dir*rate*dt;if(dir===0||(to-d.v)*dir<=0){d.v=to;d.auto=null}}
+        const s=driveState(d.v,d.thr),k=SLOW*2*Math.PI*dt/60;sim.ds=s;sim.ratio=s.i;sim.theta+=s.eng*k;sim.tAng+=s.tur*k;sim.wAng+=s.wr*k}
+      if(now-(sim.rdT||0)>120){sim.rdT=now;readouts()}}
+    else if(sim.step){const k=Math.min(1,(now-sim.step.t0)/sim.step.dur);sim.theta=sim.step.from+(sim.step.to-sim.step.from)*ease(k);if(k>=1)sim.step=null}
+    else if(sim.running)sim.theta+=sim.speed*2*Math.PI*dt;
+    if(sim.running)for(const g of three.fanBlades)g.rotation.z+=dt*(5+sim.speed*3);
+    tickMisc(now,dt);updateEngine();hover();three.controls.update();clampView();three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD()};
+  requestAnimationFrame(tick);
+}
+/* ---------------- Stage 4 helpers ---------------- */
+function trScene(parts){if(!three)return;if(!parts){state.focus=null;applyVisual();return}
+  if(parts.some(id=>P[id]&&P[id].carOnly)&&!state.car)setCar(true);if(parts.some(id=>P[id]&&P[id].internal))state.xray=true;
+  state.sys=null;state.focus=new Set(parts);applyVisual();frameSet(parts.filter(id=>visiblePart(P[id])))}
+function renderTrouble(){const el=document.getElementById('trBox');if(!el)return;const s2=state.tr;if(!s2){el.innerHTML='<p style="color:var(--muted)">Choose a problem above to start.</p>';return}
+  const T=TREES[s2.k],nd=T.n[s2.path[s2.path.length-1]];
+  let h=`<div class="quiz"><h4>${T.t}</h4>${T.note?`<p class="note"><b>${T.note}</b></p>`:''}${s2.ans.map(a=>`<p class="trA">✓ ${a}</p>`).join('')}`;
+  if(nd.q)h+=`<div class="qq">${nd.q}</div>`+nd.o.map(([t2],i)=>`<button class="opt" data-act="tq" data-v="${i}">${t2}</button>`).join('');
+  else{const u=URG[nd.u];h+=`<p class="urg" style="--u:${u[1]}">${u[0]}</p><p><b>Likely cause:</b> ${nd.c}</p><p><b>What to do:</b> ${nd.d}</p>`+(nd.p?`<h4>Parts involved (highlighted in 3D)</h4>`+partChips(nd.p):'')+(nd.l?`<button class="btn" data-lesson="${nd.l}">Open: ${L[nd.l].t}</button>`:'')}
+  h+=`<div class="ctl">${s2.path.length>1?'<button class="btn" data-act="trBack">← Back</button>':''}<button class="btn" data-act="tr" data-v="${s2.k}">Start over</button></div></div>`;el.innerHTML=h}
+function usedScore(){const el=document.getElementById('usedScore');if(!el)return;let n=0,c=0;USED.forEach(([,items],si)=>items.forEach((x,ii)=>{n++;if(prog.used[si+'_'+ii])c++}));el.textContent=c+' of '+n+' checked'}
+/* gestures */
+function pointUnder(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClientRect();T.mouse.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);T.ray.setFromCamera(T.mouse,T.camera);
+  const h=T.ray.intersectObjects(T.pick,false);if(h.length)return h[0].point.clone();
+  const n=T.camera.getWorldDirection(new THREE.Vector3()),pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,T.controls.target),p=new THREE.Vector3();return T.ray.ray.intersectPlane(pl,p)?p:T.controls.target.clone()}
+function zoomAbout(Pt,f,anim){const T=three,c=T.controls,dist=T.camera.position.distanceTo(c.target),nd=Math.max(c.minDistance,Math.min(c.maxDistance,dist*f)),k=nd/dist;
+  const cp=T.camera.position.clone().sub(Pt).multiplyScalar(k).add(Pt),tp=c.target.clone().sub(Pt).multiplyScalar(k).add(Pt);
+  if(anim)flyTo(tp,cp,420);else{tween=null;T.camera.position.copy(cp);c.target.copy(tp)}}
+function zoomAtScreen(cx,cy,f,anim){if(three)zoomAbout(pointUnder(cx,cy),f,anim)}
+function focusClose(id){const o=three.partObj[id];if(!o)return;if(state.sel!==id)openPart(id);frame(o.c,Math.max(1.4,o.r*1.5))}
+const BOUND=[-9,9,-1.2,7,-19,8];
+function clampView(){const T=three,tg=T.controls.target,d=new THREE.Vector3(Math.max(BOUND[0],Math.min(BOUND[1],tg.x))-tg.x,Math.max(BOUND[2],Math.min(BOUND[3],tg.y))-tg.y,Math.max(BOUND[4],Math.min(BOUND[5],tg.z))-tg.z);
+  if(d.lengthSq()>0){tg.add(d);T.camera.position.add(d)}if(T.camera.position.y<-1.05)T.camera.position.y=-1.05}
+function showHelp(){$('#help').style.display='block'}
+function hideHelp(){$('#help').style.display='none';try{localStorage.setItem('cityCourse.help','1')}catch(e){}}
+$('#helpOk').addEventListener('click',hideHelp);$('#bHelp').addEventListener('click',()=>{const h=$('#help');h.style.display=h.style.display==='block'?'none':'block'});
+$('#zIn').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target.clone(),0.7,true)});
+$('#zOut').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target.clone(),1.43,true)});
+$('#zFit').addEventListener('click',()=>{if(!three)return;if(state.sel)focusPart(state.sel);else resetView()});
+window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!three)return;const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable))return;
+  const k=e.key.toLowerCase(),map={r:'#bReset',x:'#bX',l:'#bLab',c:'#bCar',f:'#zFit'};
+  if(map[k])$(map[k]).click();else if(k==='+'||k==='=')$('#zIn').click();else if(k==='-'||k==='_')$('#zOut').click();
+  else if(k==='escape'){hideHelp();if(state.sel){state.sel=null;applyVisual()}}else if(k==='?')showHelp();else return;e.preventDefault()});
+setTimeout(()=>{try{if(!localStorage.getItem('cityCourse.help'))showHelp()}catch(e){}},700);
+
+openLesson(L[prog.last]?prog.last:'l1');
