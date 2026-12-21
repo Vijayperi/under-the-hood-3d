@@ -4,7 +4,7 @@
 "Under the bonnet": a static, single-page, interactive 3D course on how a car works, using a 2017 Honda City 1.5 i-VTEC CVT (petrol) as the example car. It's for public hosting (GitHub Pages / Netlify). There's no back end and no build step. It has 39 lessons in 7 modules and 63 clickable 3D parts. Each part has five depth levels (basics, how it works, deep dive, on the City, care) and a quiz question.
 
 ## Files
-Deploy layout: `index.html` at the root, scripts in `js/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
+Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
 - `index.html`: page shell. The global CSS is in `<head>`; per-section `<style>` blocks sit before each section's HTML. Toolbar, drive-simulator panel, help overlay and zoom buttons are all here. It loads three.js r147 UMD from jsdelivr (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/environments/RoomEnvironment.js`), then `js/content.js`, `js/scene.js` and `js/app.js` as classic scripts. Top-level `const`/functions are shared globals across the three files; there are no modules.
 - `js/content.js`: all course content and data, no logic. Contents:
   - `SYS` (systems with colours) and `SYS2FLOW`
@@ -49,7 +49,7 @@ Deploy layout: `index.html` at the root, scripts in `js/`. (`under-the-bonnet-si
 3. Check the console for "Uncaught" errors.
 
 ## Known gaps and next ideas (ask me before big changes)
-- Finish renaming the page title (currently "Under the bonnet: Honda City engine course"); add a favicon and social preview meta.
+- Add social preview meta (Open Graph / Twitter card image and text).
 - Performance on low-end phones (shadow map size, pixel ratio, particle counts).
 - `content.js` is about 165 KB; consider splitting it by module.
 - Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.
