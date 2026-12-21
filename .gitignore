@@ -1,3 +1,5 @@
 .DS_Store
 # Old packaged copy of the site, superseded by index.html + js/
 under-the-bonnet-site.zip
+# Local Claude app settings (dev server launch config)
+.claude/
