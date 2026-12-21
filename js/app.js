@@ -142,15 +142,25 @@ function rebuildLabels(){
   if(state.sel&&!ids.includes(state.sel))ids.push(state.sel);
   ids=ids.filter(id=>P[id]&&visiblePart(P[id]));
   for(const id in lblEls)lblEls[id].style.display='none';
-  ids.forEach(id=>{if(!lblEls[id]){const d=document.createElement('div');d.className='lbl';d.textContent=P[id].name;d.style.setProperty('--c',SYS[P[id].sys].c);d.addEventListener('click',()=>openPart(id));$('#labels').appendChild(d);lblEls[id]=d}});
-  lblIds=ids;
+  ids.forEach(id=>{if(!lblEls[id])lblEls[id]=makeLabel(id)});
+  lblIds=ids;if(state.info&&!ids.includes(state.info))state.info=null;syncInfo();
 }
+/* Label = part name (opens the part) + an "i" button that toggles a one-line summary (the part's tag). */
+function makeLabel(id){const p=P[id],d=document.createElement('div');d.className='lbl';d.style.setProperty('--c',SYS[p.sys].c);
+  const n=document.createElement('span');n.textContent=p.name;
+  const b=document.createElement('button');b.type='button';b.className='li';b.textContent='i';b.title='What does it do?';b.setAttribute('aria-label','What does the '+p.name+' do?');b.setAttribute('aria-expanded','false');
+  const pop=document.createElement('div');pop.className='lpop';pop.hidden=true;pop.textContent=p.tag;
+  d.append(n,b,pop);d._btn=b;d._pop=pop;
+  d.addEventListener('click',e=>{if(e.target.closest('.li')){setInfo(state.info===id?null:id);return}if(e.target.closest('.lpop'))return;openPart(id)});
+  $('#labels').appendChild(d);return d}
+function setInfo(id){state.info=id||null;syncInfo()}
+function syncInfo(){for(const id in lblEls){const el=lblEls[id],on=id===state.info;el.classList.toggle('open',on);el._pop.hidden=!on;el._btn.setAttribute('aria-expanded',on)}}
 const ORIENT=[['Front of car (grille)',[0,0.05,2.75]],['Firewall · cabin behind',[0,1.68,-2.2]]];
 const orientEls=ORIENT.map(([t])=>{const d=document.createElement('div');d.className='lbl o';d.textContent=t;$('#labels').appendChild(d);return d});
 function placeLabels(){
   const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV;
   const place=(el,x,y,z)=>{v.set(x,y,z).project(T.camera);if(v.z>1||v.z<-1){el.style.visibility='hidden';return}el.style.visibility='visible';el.style.left=((v.x*0.5+0.5)*w)+'px';el.style.top=((-v.y*0.5+0.5)*h)+'px'};
-  lblIds.forEach(id=>{const o=T.partObj[id],el=lblEls[id];el.style.display='block';place(el,o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z)});
+  lblIds.forEach(id=>{const o=T.partObj[id],el=lblEls[id];el.style.display='flex';place(el,o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z)});
   ORIENT.forEach(([,p],i)=>place(orientEls[i],p[0],p[1],p[2]));
 }
 
@@ -182,6 +192,21 @@ $('#bCar').addEventListener('click',()=>{setCar(!state.car);state.sys=null;state
 $('#steerIn').addEventListener('input',e=>setSteer(+e.target.value/100));
 $('#panel').addEventListener('input',e=>{const id=e.target.id;if(id==='steerL')setSteer(+e.target.value/100);if(id==='hvT'){cab.temp=+e.target.value/100;hvRead()}if(id==='hvF'){cab.fan=+e.target.value;hvRead()}});
 $('#bReset').addEventListener('click',()=>{state.sys=null;state.focus=null;applyVisual();resetView()});
+
+/* ---------------- Layout: collapsible lessons/details, full 3D view ---------------- */
+const layout={nav:true,panel:true,full:false};
+try{const v=JSON.parse(localStorage.getItem('cityCourse.layout')||'{}');layout.nav=v.nav!==false;layout.panel=v.panel!==false}catch(e){}
+const wide=matchMedia('(min-width:901px)');
+function panelHidden(){return layout.full||(!layout.panel&&wide.matches)}
+function applyLayout(){const b=document.body;b.classList.toggle('no-nav',!layout.nav);b.classList.toggle('no-panel',!layout.panel);b.classList.toggle('full',layout.full);
+  const set=(el,txt,lab)=>{el.textContent=txt;el.title=lab;el.setAttribute('aria-label',lab)};
+  set($('#tNav'),layout.nav?'«':'»',layout.nav?'Hide lessons':'Show lessons');set($('#tPanel'),layout.panel?'»':'«',layout.panel?'Hide details':'Show details');
+  $('#tNav').hidden=$('#tPanel').hidden=layout.full;
+  const f=$('#bFull');f.classList.toggle('on',layout.full);f.setAttribute('aria-pressed',layout.full);f.textContent=layout.full?'Exit full view':'⛶ Full view';
+  try{localStorage.setItem('cityCourse.layout',JSON.stringify({nav:layout.nav,panel:layout.panel}))}catch(e){}}
+$('#tNav').addEventListener('click',()=>{layout.nav=!layout.nav;applyLayout()});
+$('#tPanel').addEventListener('click',()=>{layout.panel=!layout.panel;applyLayout()});
+$('#bFull').addEventListener('click',()=>{layout.full=!layout.full;applyLayout()});
 
 /* ---------------- Course nav ---------------- */
 function renderNav(){
@@ -270,6 +295,7 @@ function openPart(id,tab=0){
   const fs=activeSet();if(fs&&!fs.has(id)){state.sys=null;state.focus=null}
   state.sel=id;state.view={type:'part',id,tab};prog.seen[id]=1;save();
   applyVisual();focusPart(id);renderPart();renderNav();
+  if(panelHidden())setInfo(id);
 }
 function renderPart(){
   const v=state.view,p=P[v.id],l=L[state.lesson],sc=SYS[p.sys].c;
@@ -342,7 +368,7 @@ function initInteraction(){
   el.addEventListener('pointerleave',()=>{last=null;tip.style.display='none';if(state.hover){state.hover=null;applyVisual()}});
   window.addEventListener('pointerup',e=>{dragging=false;if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);const dt=performance.now()-down.t;down=null;
     if(e.target===el&&mv<6&&dt<600){const id=hitPart(e.clientX,e.clientY),now=performance.now(),dbl=lastTap&&now-lastTap.t<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<28;
-      lastTap=dbl?null:{t:now,x:e.clientX,y:e.clientY};if(dbl){if(id)focusClose(id);else zoomAtScreen(e.clientX,e.clientY,0.55,true)}else if(id)openPart(id)}});
+      lastTap=dbl?null:{t:now,x:e.clientX,y:e.clientY};if(dbl){if(id)focusClose(id);else zoomAtScreen(e.clientX,e.clientY,0.55,true)}else if(id)openPart(id);else if(state.info)setInfo(null)}});
   $('#view').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();let dy=e.deltaY;if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=100;
     zoomAtScreen(e.clientX,e.clientY,Math.exp(Math.max(-0.4,Math.min(0.4,dy*(e.ctrlKey?0.01:0.0015)))),false)},{passive:false,capture:true});
   three.controls.addEventListener('start',()=>{tween=null});
@@ -424,8 +450,9 @@ function litNow(now){const s2=new Set(state.wl);if(state.wlFlash&&Math.floor(now
   if(['park','low','high'].includes(cab.lm))s2.add('head');if(cab.lm==='high')s2.add('high');if(cab.ind!=='off'&&Math.floor(now/400)%2===0)s2.add('turn');return s2}
 function renderDash(){const el=document.getElementById('dash');if(!el)return;const lit=litNow(performance.now());
   el.querySelectorAll('.wl').forEach(b=>{b.classList.toggle('lit',lit.has(b.dataset.wl));b.classList.toggle('sel',state.wlSel===b.dataset.wl)});
-  const card=document.getElementById('wlCard');if(!card)return;const w=WARN.find(x=>x.id===state.wlSel);
-  if(!w||state.quizW){if(!state.quizW)card.innerHTML='';return}
+  const card=document.getElementById('wlCard');if(!card)return;if(state.quizW){card._k='quiz';return}
+  const w=WARN.find(x=>x.id===state.wlSel),k=w?w.id:'';if(card._k===k)return;card._k=k; // rebuild only when the selection changes, so its button stays clickable
+  if(!w){card.innerHTML='';return}
   card.innerHTML=`<div class="quiz" style="--lc:${WCOL[w.col]}"><div class="wlh"><span class="wli" style="color:${WCOL[w.col]}">${iconSVG(w)}</span><div><h4 style="margin:0">${w.n}</h4><div style="font-size:13.5px;color:var(--muted)">${WMEAN[w.col]}</div></div></div><p><b>What it means:</b> ${w.what}</p><p><b>What to do:</b> ${w.act}</p>${w.part&&P[w.part]?`<button class="pc" data-part="${w.part}" style="--c:${SYS[P[w.part].sys].c}"><i></i>Show: ${P[w.part].name}</button>`:''}</div>`}
 function dashMsg(t){const m=document.getElementById('dashMsg');if(m)m.innerHTML=t}
 function dashScenario(v){clearTimeout(state.wlT);state.wlFlash=null;state.quizW=null;const warn=WARN.filter(w=>!['head','high','turn'].includes(w.id));
@@ -543,9 +570,9 @@ $('#zIn').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target
 $('#zOut').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target.clone(),1.43,true)});
 $('#zFit').addEventListener('click',()=>{if(!three)return;if(state.sel)focusPart(state.sel);else resetView()});
 window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!three)return;const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable))return;
-  const k=e.key.toLowerCase(),map={r:'#bReset',x:'#bX',l:'#bLab',c:'#bCar',f:'#zFit'};
+  const k=e.key.toLowerCase(),map={r:'#bReset',x:'#bX',l:'#bLab',c:'#bCar',f:'#zFit',v:'#bFull'};
   if(map[k])$(map[k]).click();else if(k==='+'||k==='=')$('#zIn').click();else if(k==='-'||k==='_')$('#zOut').click();
-  else if(k==='escape'){hideHelp();if(state.sel){state.sel=null;applyVisual()}}else if(k==='?')showHelp();else return;e.preventDefault()});
+  else if(k==='escape'){hideHelp();if(state.info)setInfo(null);else if(state.sel){state.sel=null;applyVisual()}else if(layout.full){layout.full=false;applyLayout()}}else if(k==='?')showHelp();else return;e.preventDefault()});
 setTimeout(()=>{try{if(!localStorage.getItem('cityCourse.help'))showHelp()}catch(e){}},700);
 
-openLesson(L[prog.last]?prog.last:'l1');
+applyLayout();openLesson(L[prog.last]?prog.last:'l1');

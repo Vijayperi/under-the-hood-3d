@@ -40,7 +40,11 @@ header p{margin:0;color:#a8afb8;font-size:14px}
 </header>
 
 <style>
-.app{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 410px;min-height:0}
+.app{flex:1;display:grid;--nw:250px;--pw:410px;grid-template-columns:var(--nw) minmax(0,1fr) var(--pw);min-height:0}
+nav#course{grid-column:1}#stage{grid-column:2}#panel{grid-column:3}
+/* collapsible text areas (desktop) and full 3D view (all sizes) */
+@media (min-width:901px){body.no-nav .app{--nw:0px}body.no-panel .app{--pw:0px}body.no-nav nav#course,body.no-panel #panel{display:none}}
+body.full .app{--nw:0px;--pw:0px}body.full header,body.full nav#course,body.full #panel{display:none!important}
 nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 0 30px}
 .mod h3{font-size:17px;font-weight:700;color:var(--muted);padding:14px 16px 6px}
 .les{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:8px 16px;font-size:15px;line-height:1.3;border-left:3px solid transparent}
@@ -52,7 +56,7 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 #view{position:absolute;inset:0}
 #view canvas{display:block;width:100%;height:100%}
 #panel{overflow:auto;background:var(--panel);border-left:1px solid var(--line)}
-@media (max-width:1150px){.app{grid-template-columns:210px minmax(0,1fr) 360px}}
+@media (max-width:1150px){.app{--nw:210px;--pw:360px}}
 @media (max-width:900px){
   body{height:auto;display:block}
   .app{display:flex;flex-direction:column}
@@ -62,13 +66,14 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
   .les.on{border-color:var(--red)}
   #stage{height:60vh;min-height:380px}
   #panel{border:0}
+  body.full #stage{height:100vh;height:100dvh}
 }
 </style>
 <div class="app">
 <nav id="course" aria-label="Course lessons"></nav>
 
 <style>
-.chips{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;overflow-x:auto;z-index:3;padding-bottom:4px;scrollbar-width:none}
+.chips{position:absolute;top:10px;left:50px;right:50px;display:flex;gap:6px;overflow-x:auto;z-index:3;padding-bottom:4px;scrollbar-width:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:30px;border:1px solid #333a44;background:rgba(18,21,26,.82);color:#d7dbe0;font-size:13px;min-height:34px;backdrop-filter:blur(6px)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip.on{background:#eef0f2;color:#111;border-color:#eef0f2}
@@ -81,6 +86,16 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 @media (max-width:1600px){.hint{display:none}}
 .tb{padding:8px 9px;font-size:13.5px}.spd input{width:72px}
 @media (max-width:1500px){.spd>span{display:none}}
+.edge{position:absolute;top:10px;left:10px;z-index:4;width:32px;height:34px;padding:0;border-radius:10px;border:1px solid #333a44;background:rgba(18,21,26,.86);color:#e6e9ed;font-size:17px;font-weight:700;line-height:1}
+.edge.r{left:auto;right:10px}.edge:hover{background:#2a3038}
+@media (max-width:900px){.edge{display:none}.chips{left:10px;right:10px}}
+.lbl{display:flex;align-items:center;gap:6px}
+.lbl .li{flex:none;position:relative;width:16px;height:16px;padding:0;border-radius:50%;border:0;background:#3a414b;color:#e6e9ed;font:italic 700 11px/16px Georgia,serif;text-align:center}
+.lbl .li::before{content:"";position:absolute;inset:-7px}
+.lbl .li:hover{background:#56606c}.lbl .li[aria-expanded=true]{background:var(--c,#eef0f2);color:#111}
+.lbl.open{z-index:3}
+.lpop{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:240px;white-space:normal;background:#f4f5f7;color:#111;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:default}
+.lpop[hidden]{display:none}
 #tip{position:absolute;pointer-events:none;z-index:4;background:#f4f5f7;color:#111;font-size:13px;font-weight:600;padding:5px 9px;border-radius:7px;white-space:nowrap;display:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #tip small{display:block;font-weight:500;color:#555;font-size:11.5px}
 #labels{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -130,6 +145,8 @@ body.drv #hud{display:none!important}
   <div id="load">Loading the 3D engine bay…</div>
   <div id="view"></div>
   <div id="labels"></div>
+  <button class="edge" id="tNav" type="button" aria-label="Hide lessons" title="Hide lessons">«</button>
+  <button class="edge r" id="tPanel" type="button" aria-label="Hide details" title="Hide details">»</button>
   <div class="chips" id="sysChips" aria-label="Filter by system"></div>
   <div id="hud">
     <h3>Four-stroke cycle</h3>
@@ -151,9 +168,9 @@ body.drv #hud{display:none!important}
   <div class="zb" aria-label="Zoom controls"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)">−</button><button id="zFit" aria-label="Frame the selected part, or reset the view" title="Frame selection (F)">⤢</button></div>
   <div id="help" role="dialog" aria-label="How to move around the 3D model">
     <h3>Getting around the 3D model</h3>
-    <div class="hg"><div><b>Mouse or trackpad</b><ul><li>Drag to rotate</li><li>Scroll or pinch to zoom towards the pointer</li><li>Right-drag or Shift-drag to pan</li><li>Click a part to learn about it</li><li>Double-click to zoom in there</li></ul></div>
+    <div class="hg"><div><b>Mouse or trackpad</b><ul><li>Drag to rotate</li><li>Scroll or pinch to zoom towards the pointer</li><li>Right-drag or Shift-drag to pan</li><li>Click a part to learn about it</li><li>Double-click to zoom in there</li><li>Click the <b>i</b> on a label for a one-line summary</li></ul></div>
     <div><b>Touch</b><ul><li>One finger to rotate</li><li>Pinch to zoom</li><li>Two-finger drag to pan</li><li>Tap a part to learn about it</li><li>Double-tap to zoom in</li></ul></div></div>
-    <p class="keys">Keys: <kbd>R</kbd> reset · <kbd>X</kbd> X-ray · <kbd>C</kbd> whole car · <kbd>L</kbd> labels · <kbd>F</kbd> frame part · <kbd>+</kbd>/<kbd>−</kbd> zoom · <kbd>Esc</kbd> deselect · <kbd>?</kbd> this help</p>
+    <p class="keys">Keys: <kbd>R</kbd> reset · <kbd>X</kbd> X-ray · <kbd>C</kbd> whole car · <kbd>L</kbd> labels · <kbd>F</kbd> frame part · <kbd>V</kbd> full view · <kbd>+</kbd>/<kbd>−</kbd> zoom · <kbd>Esc</kbd> deselect · <kbd>?</kbd> this help</p>
     <button class="btn pri" id="helpOk">Got it</button>
   </div>
   <div id="cap" role="status"></div>
@@ -166,6 +183,7 @@ body.drv #hud{display:none!important}
     <button class="tb" id="bCar" aria-pressed="false">Whole car</button>
     <button class="tb" id="bFlow" aria-pressed="false">Flows</button>
     <button class="tb" id="bLab" aria-pressed="false">Labels</button>
+    <button class="tb" id="bFull" aria-pressed="false" title="Hide the text and show only the 3D view (V)">⛶ Full view</button>
     <button class="tb" id="bReset">Reset</button>
     <button class="tb" id="bHelp" aria-label="3D controls help">?</button>
     <span class="hint">Drag to rotate · scroll zooms to the pointer · right-drag to pan · double-click to zoom</span>
