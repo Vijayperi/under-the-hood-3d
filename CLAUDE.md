@@ -50,7 +50,6 @@ Deploy layout: `index.html` at the root, scripts in `js/`. (`under-the-bonnet-si
 
 ## Known gaps and next ideas (ask me before big changes)
 - Finish renaming the page title (currently "Under the bonnet: Honda City engine course"); add a favicon and social preview meta.
-- Accessibility pass: keyboard focus inside panels, aria for the dynamic content, reduced-motion behaviour.
 - Performance on low-end phones (shadow map size, pixel ratio, particle counts).
 - `content.js` is about 165 KB; consider splitting it by module.
 - Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.
