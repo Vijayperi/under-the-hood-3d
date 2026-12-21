@@ -24,24 +24,24 @@ const PARTS=[
 {id:'engineBlock',name:'Engine block',sys:'core',tag:'The engine\'s backbone: a solid metal casting that holds the cylinders.',
 b:'The block is the big, heavy metal chunk at the heart of the engine. Inside it are four round tubes called cylinders, where fuel is burned. Almost everything else in the engine bolts onto it.',
 h:'Each cylinder is a precisely machined bore that a piston slides up and down in. Below the cylinders, the crankshaft spins in bearings in the lower part of the block. Passages cast into the metal carry coolant around the cylinders (the "water jacket") and oil to the bearings, so the block is also plumbing for two fluids that must never mix.',
-d:'Honda\'s L-series blocks are aluminium alloy, which is light and spreads heat well, with harder iron liners in the cylinders to resist wear. The block has to survive combustion pressure trying to lift the head off and push the crankshaft out of the bottom, thousands of times a minute, while staying true to within hundredths of a millimetre.',
-c:'The City\'s block has 4 cylinders in a line. Each is 73 mm across (the bore) and each piston travels 89.4 mm (the stroke). Four cylinders × about 374 cc each = 1,497 cc, which is where "1.5 litre" comes from.',
+d:'L-series blocks like this one are aluminium alloy, which is light and spreads heat well, with harder iron liners in the cylinders to resist wear. The block has to survive combustion pressure trying to lift the head off and push the crankshaft out of the bottom, thousands of times a minute, while staying true to within hundredths of a millimetre.',
+c:'This car\'s block has 4 cylinders in a line. Each is 73 mm across (the bore) and each piston travels 89.4 mm (the stroke). Four cylinders × about 374 cc each = 1,497 cc, which is where "1.5 litre" comes from.',
 k:'The block itself rarely fails. What you watch is its seals: oil spots under the car, or a thick milky "mayonnaise" under the oil cap together with coolant loss, which can mean coolant is getting into the oil (often a failed head gasket).',
-q:{q:'What does "1.5 litre" on the City\'s engine actually measure?',o:['The total volume swept by all four pistons','How much oil the engine holds','How much fuel it burns per 10 km'],e:'Displacement is the volume each piston sweeps from bottom to top, added across all cylinders: 4 × ~374 cc ≈ 1,497 cc. (The City\'s engine holds about 3.6 L of oil, a coincidence.)'}},
+q:{q:'What does "1.5 litre" on this car\'s engine actually measure?',o:['The total volume swept by all four pistons','How much oil the engine holds','How much fuel it burns per 10 km'],e:'Displacement is the volume each piston sweeps from bottom to top, added across all cylinders: 4 × ~374 cc ≈ 1,497 cc. (This car\'s engine holds about 3.6 L of oil, a coincidence.)'}},
 
 {id:'cylinderHead',name:'Cylinder head',sys:'core',tag:'The lid on top of the cylinders, where breathing and burning happen.',
 b:'The cylinder head sits on top of the block like a lid. It closes off the top of each cylinder and contains the "doors" (valves) that let air in and exhaust out.',
 h:'Each cylinder\'s combustion chamber is shaped into the underside of the head. Air comes in through intake ports on one side, exhaust leaves through ports on the other. The valves, the camshaft that opens them and the spark plugs all live in the head. A thin multi-layer head gasket seals the joint between head and block against combustion pressure, coolant and oil.',
 d:'Head design decides how well an engine breathes. Port shape, valve size and chamber shape control how the air swirls and how fast the flame spreads. Quick, even burning lets the engine use a higher compression ratio without "knock" (the mixture exploding on its own instead of burning smoothly), and higher compression is where efficiency comes from.',
-c:'The City has a 16-valve head: 4 valves per cylinder (2 intake, 2 exhaust), all worked by a single camshaft (SOHC). The compression ratio is 10.3:1: the mixture is squeezed to about a tenth of its volume before the spark.',
+c:'This car has a 16-valve head: 4 valves per cylinder (2 intake, 2 exhaust), all worked by a single camshaft (SOHC). The compression ratio is 10.3:1: the mixture is squeezed to about a tenth of its volume before the spark.',
 k:'Overheating is the head\'s worst enemy. It can warp the aluminium so the head gasket no longer seals. Warning signs: white, sweet-smelling exhaust smoke, coolant vanishing with no visible leak, or overheating that keeps coming back.',
 q:{q:'Why does a badly overheated engine often need head-gasket work?',o:['Heat can warp the head so the gasket no longer seals','Heat melts the spark plugs','The camshaft expands and jams'],e:'Aluminium expands and can distort when it gets too hot. Once the head isn\'t perfectly flat, the gasket can\'t seal combustion gas, coolant and oil apart.'}},
 
 {id:'valveCover',name:'Valve cover',sys:'core',tag:'The top lid that keeps oil in and dirt out.',
-b:'The valve cover (Honda calls it the head cover) is the top of the engine and the first thing you see when you open the bonnet. It\'s a lid over the camshaft and valve gear.',
+b:'The valve cover (some makers call it the head cover) is the top of the engine and the first thing you see when you open the bonnet. It\'s a lid over the camshaft and valve gear.',
 h:'Underneath, the valve gear is constantly sprayed with oil, and the cover seals it in with a rubber gasket. It also carries the oil filler cap, and the ignition coils plug down through it into the spark plugs. A breather system (PCV) draws oily vapour out from in here and feeds it back into the intake to be burned, instead of venting it to the air.',
 d:'PCV means positive crankcase ventilation. A little combustion gas always slips past the piston rings into the crankcase ("blow-by"). Left there, it would build pressure that pushes oil out of the seals, and its acids would degrade the oil. Intake vacuum pulls it through a one-way PCV valve back into the intake manifold.',
-c:'On the City this is the long cover on top of the engine with the i-VTEC branding. The four ignition coils sit in a row along its centre.',
+c:'On this car, this is the long cover on top of the engine with the i-VTEC branding. The four ignition coils sit in a row along its centre.',
 k:'An oily film around the edges means the gasket is seeping. It\'s a cheap fix, but oil dripping onto the hot exhaust can smell burnt and smoke.',
 q:{q:'What is "blow-by"?',o:['Combustion gas that slips past the piston rings','Air blowing through the radiator','Fuel leaking from an injector'],e:'Piston rings seal very well but not perfectly. The gas that escapes past them into the crankcase is blow-by, and the PCV system routes it back into the intake.'}},
 
@@ -49,7 +49,7 @@ q:{q:'What is "blow-by"?',o:['Combustion gas that slips past the piston rings','
 b:'The timing chain links the crankshaft at the bottom of the engine to the camshaft at the top, so the valves open and close at exactly the right moment relative to the pistons.',
 h:'A sprocket on the crankshaft drives a larger sprocket on the camshaft through a chain, like a bicycle chain. The cam sprocket has twice as many teeth, so the camshaft turns once for every two crankshaft turns. That\'s exactly right for the four-stroke cycle, where each valve opens once every two revolutions. A tensioner (pushed by oil pressure) and guides keep the chain tight and quiet.',
 d:'If the timing slips even one tooth, the engine runs badly. In many engines the valves and pistons use the same space at different moments, so a broken chain can make them collide. Chains run in oil behind a cover and normally last far longer than rubber timing belts, which need scheduled replacement.',
-c:'The City\'s L-series engine uses a chain, not a belt, so there\'s no timing-belt replacement on its schedule. It sits behind the metal cover at the same end as the drive belt. Turn on X-ray to see it.',
+c:'This car\'s L-series engine uses a chain, not a belt, so there\'s no timing-belt replacement on its schedule. It sits behind the metal cover at the same end as the drive belt. Turn on X-ray to see it.',
 k:'A rattle for a second or two right after a cold start can point to a worn chain tensioner. Regular oil changes keep the chain and tensioner healthy.',
 q:{q:'How far does the camshaft turn for each full turn of the crankshaft?',o:['Half a turn','One full turn','Two full turns'],e:'Each valve opens once per four-stroke cycle, and the cycle takes two crankshaft revolutions, so the camshaft runs at half crank speed.'}},
 
@@ -64,7 +64,7 @@ q:{q:'The battery light comes on and the temperature gauge starts climbing. What
 {id:'pistons',name:'Pistons & connecting rods',sys:'core',internal:true,tag:'Turn the force of burning fuel into motion.',
 b:'A piston is a metal plug that slides up and down inside a cylinder. When the fuel-air mixture burns above it, the pressure shoves it down hard. A connecting rod links each piston to the crankshaft.',
 h:'Rings around each piston seal it against the cylinder wall. The top rings hold in combustion pressure, and the bottom ring scrapes oil off the wall so it isn\'t burned. The connecting rod pivots on a pin inside the piston and wraps around the crankshaft at the bottom, turning the straight push into rotation, just like your leg pushing a bicycle pedal round.',
-d:'At the City\'s peak power (6,600 rpm), each piston stops and reverses 220 times a second, averaging nearly 20 metres per second. That\'s why pistons are made of light aluminium alloy. The City has a long-stroke engine (89.4 mm stroke vs 73 mm bore), which favours strong low- and mid-range pull over very high revs.',
+d:'At this car\'s peak power (6,600 rpm), each piston stops and reverses 220 times a second, averaging nearly 20 metres per second. That\'s why pistons are made of light aluminium alloy. This car has a long-stroke engine (89.4 mm stroke vs 73 mm bore), which favours strong low- and mid-range pull over very high revs.',
 c:'Watch the four pistons in X-ray mode: pistons 1 and 4 always move together, and so do 2 and 3, but each pair is on a different stroke.',
 k:'Worn rings show up as blue-grey exhaust smoke and the engine using oil between services. Gentle driving until warm and on-time oil changes keep rings and cylinder walls healthy.',
 q:{q:'What does the bottom piston ring mainly do?',o:['Scrapes oil off the cylinder wall','Holds the spark plug in place','Pumps coolant around the cylinder'],e:'The lowest ring is the oil-control ring. It leaves just a thin film for lubrication and scrapes the rest back down, so oil isn\'t burned in the chamber.'}},
@@ -73,31 +73,31 @@ q:{q:'What does the bottom piston ring mainly do?',o:['Scrapes oil off the cylin
 b:'The crankshaft runs along the bottom of the engine. Its offset sections ("throws") are pushed around by the connecting rods, turning the pistons\' up-and-down motion into a spinning shaft. That spin is the engine\'s output.',
 h:'Each throw is offset from the shaft\'s centre by half the stroke. Heavy counterweights opposite each throw balance the spinning mass. One end drives the timing chain and the drive belt. The other end has a flywheel (or flexplate) that connects to the transmission.',
 d:'In an inline-four, throws 1 and 4 point one way and 2 and 3 point the other. With the firing order 1-3-4-2, a cylinder fires every half-turn, giving evenly spaced power pulses. The shaft spins on oil-film bearings: when healthy, the metal rides on a thin layer of pressurised oil and never actually touches.',
-c:'The City\'s crank throws are offset 44.7 mm from its centre, half of the 89.4 mm stroke.',
+c:'This car\'s crank throws are offset 44.7 mm from its centre, half of the 89.4 mm stroke.',
 k:'A deep knock that speeds up with engine rpm ("rod knock") means bearing wear, usually from running short of oil. It\'s serious: stop driving and get it checked.',
-q:{q:'In the City\'s four-cylinder engine, how often does one of the cylinders fire?',o:['Every half-turn of the crankshaft','Every full turn','Every four turns'],e:'Each cylinder fires once every two turns. With four cylinders evenly staggered (1-3-4-2), that gives a power stroke every half-turn.'}},
+q:{q:'In this car\'s four-cylinder engine, how often does one of the cylinders fire?',o:['Every half-turn of the crankshaft','Every full turn','Every four turns'],e:'Each cylinder fires once every two turns. With four cylinders evenly staggered (1-3-4-2), that gives a power stroke every half-turn.'}},
 
 {id:'valves',name:'Valves',sys:'core',internal:true,tag:'The doors that let air in and exhaust out.',
 b:'Valves are mushroom-shaped metal doors in the cylinder head. Intake valves open to let fresh air and fuel in. Exhaust valves open to let burned gas out. Springs snap them shut.',
-h:'Each valve\'s head seals against a hardened seat. Lobes on the camshaft push the valves open (through rocker arms on the City\'s engine), and strong springs close them. They follow a precise rhythm: intake opens for the intake stroke, both stay shut for compression and power, and exhaust opens for the exhaust stroke.',
+h:'Each valve\'s head seals against a hardened seat. Lobes on the camshaft push the valves open (through rocker arms on this car\'s engine), and strong springs close them. They follow a precise rhythm: intake opens for the intake stroke, both stay shut for compression and power, and exhaust opens for the exhaust stroke.',
 d:'Exhaust valves run red-hot and are cooled mainly through their seats and stems. Around the top of the exhaust stroke, engineers let the intake and exhaust valves overlap briefly: the outgoing exhaust helps pull the fresh charge in. Changing that timing is exactly what systems like VTEC exploit.',
 c:'16 valves in total: each cylinder has 2 intake valves (blue in the X-ray) and 2 exhaust valves (orange).',
-k:'Honda engines like the City\'s have valve clearances that need checking or adjusting at intervals. A light ticking from the top of the engine can mean it\'s due. The service schedule in the owner\'s manual has the interval.',
+k:'Engines like this one have valve clearances that need checking or adjusting at intervals. A light ticking from the top of the engine can mean it\'s due. The service schedule in the owner\'s manual has the interval.',
 q:{q:'During which two strokes are all the valves closed?',o:['Compression and power','Intake and exhaust','Exhaust and intake'],e:'The chamber has to be sealed to squeeze the mixture and to use the burning gas\'s pressure, so both valves stay shut for compression and power.'}},
 
-{id:'camshaft',name:'Camshaft & i-VTEC',sys:'core',internal:true,tag:'The shaft that times every valve, plus the trick that gives Honda engines two personalities.',
-b:'The camshaft runs along the top of the engine. It has egg-shaped bumps called lobes. As it turns, each lobe pushes a valve open and then lets it close. The City\'s engine has one camshaft (SOHC) working all 16 valves through rocker arms.',
+{id:'camshaft',name:'Camshaft & i-VTEC',sys:'core',internal:true,tag:'The shaft that times every valve, plus the trick that gives this engine two personalities.',
+b:'The camshaft runs along the top of the engine. It has egg-shaped bumps called lobes. As it turns, each lobe pushes a valve open and then lets it close. This car\'s engine has one camshaft (SOHC) working all 16 valves through rocker arms.',
 h:'The timing chain drives the cam at half crankshaft speed. Each lobe\'s shape sets how far a valve opens (lift), how long it stays open (duration) and when. One fixed shape is always a compromise: gentle profiles suit low-speed economy, aggressive ones suit high-rpm power.',
-d:'VTEC (Variable valve Timing and lift Electronic Control) gets around that compromise. The camshaft carries extra lobes for the intake valves. At low engine speed the rocker arms follow mild lobes for smooth, efficient running; on SOHC engines like the City\'s one of each cylinder\'s two intake valves typically barely opens, which swirls the mixture so it burns well. When the ECU wants more power, it sends oil pressure to slide small pins that lock the rocker arms together, so the valves follow the bigger profile and the engine breathes deeper.',
-c:'The i-VTEC badge on the City\'s engine refers to this system. The "i" means it\'s integrated with the ECU\'s intelligent control.',
-k:'VTEC is switched by oil pressure, so it depends on clean oil at the right level. Another reason on-time oil changes matter on a Honda.',
+d:'VTEC (Variable valve Timing and lift Electronic Control) gets around that compromise. The camshaft carries extra lobes for the intake valves. At low engine speed the rocker arms follow mild lobes for smooth, efficient running; on SOHC engines like this one, one of each cylinder\'s two intake valves typically barely opens, which swirls the mixture so it burns well. When the ECU wants more power, it sends oil pressure to slide small pins that lock the rocker arms together, so the valves follow the bigger profile and the engine breathes deeper.',
+c:'The i-VTEC badge on this car\'s engine refers to this system. The "i" means it\'s integrated with the ECU\'s intelligent control.',
+k:'VTEC is switched by oil pressure, so it depends on clean oil at the right level. Another reason on-time oil changes matter on this engine.',
 q:{q:'What physically switches VTEC on?',o:['Oil pressure locks the rocker arms together','A second, smaller engine starts','A turbocharger spins up'],e:'The ECU opens a solenoid that sends oil pressure to small pins in the rocker arms. The pins slide across and lock the arms together onto the bigger cam lobe.'}},
 
 {id:'airBox',name:'Air filter box',sys:'air',tag:'Cleans every breath of air before it enters the engine.',
 b:'The engine needs huge amounts of air. The air filter box holds a paper filter that catches dust and grit before they can get inside and scratch the cylinders.',
 h:'Air is drawn in through a snorkel near the front of the car, passes through a pleated paper element in the box, then goes on to the throttle body. The pleats pack a large surface area into a small space, so the filter traps fine dust without choking the airflow.',
 d:'Petrol burns completely with about 14.7 kg of air for every 1 kg of fuel. Because air is so light, that works out to roughly 9,000 litres of air for every litre of petrol, about the volume of a small room. Any dust in that air would act like sandpaper inside the engine.',
-c:'On the City the box sits above the transmission side of the engine bay. Indian roads are dusty, so this filter clogs faster than in cleaner climates.',
+c:'On this car the box sits above the transmission side of the engine bay. Indian roads are dusty, so this filter clogs faster than in cleaner climates.',
 k:'Have it checked at every service and replaced when it\'s grey and clogged, sooner if you drive on dusty roads (the service booklet has the interval). A choked filter dulls acceleration.',
 q:{q:'Roughly how much air does it take to burn one litre of petrol?',o:['About 9,000 litres','About 15 litres','About 100 litres'],e:'The ideal ratio is about 14.7:1 by weight. Air is so much lighter than petrol that by volume it\'s around 9,000 litres per litre of fuel.'}},
 
@@ -113,15 +113,15 @@ q:{q:'In a petrol engine, what does the accelerator pedal directly control?',o:[
 b:'The intake manifold is a set of pipes (runners) branching from one chamber to each cylinder\'s intake port, like a tree with four branches.',
 h:'Air from the throttle body fills a central chamber called the plenum. Each runner then carries air to one cylinder. Equal runner lengths help every cylinder get the same amount of air, so all four make the same power.',
 d:'Air has inertia. Runner length can be tuned so pressure waves bouncing in the pipe arrive at the valve just as it opens, packing in a little extra air at certain rpm. Many modern manifolds are moulded plastic: lighter than metal, and cooler, which keeps the incoming air dense. A pressure sensor on the manifold helps the ECU work out how much air is going in.',
-c:'On the City the fuel injectors sit at the ends of these runners, spraying fuel just before the intake valves (multi-point injection).',
+c:'On this car the fuel injectors sit at the ends of these runners, spraying fuel just before the intake valves (multi-point injection).',
 k:'A cracked hose or leaking gasket lets in air the ECU didn\'t measure. Expect a rough idle, a hissing sound and possibly a check-engine light.',
 q:{q:'Why does an air leak after the throttle cause a rough idle?',o:['The ECU didn\'t measure that air, so the mixture runs lean','Leaking air shuts off the fuel pump','It overcools the spark plugs'],e:'The ECU adds fuel for the air it can measure. Extra, unmeasured air means too little fuel for the air present, a lean mixture, so the engine stumbles.'}},
 
 {id:'fuelRail',name:'Fuel rail & injectors',sys:'fuel',tag:'Delivers precise squirts of petrol into each cylinder\'s air.',
 b:'Petrol is pumped from the tank at the back of the car to a metal pipe on the engine called the fuel rail. Four injectors, tiny electrically controlled nozzles, spray a fine mist of fuel into the air entering each cylinder.',
 h:'An injector is an electric valve. When the ECU sends a pulse of current, it snaps open for a few thousandths of a second. The longer the pulse, the more fuel. The ECU recalculates that pulse for every single intake stroke, based on airflow, temperature, throttle and oxygen-sensor feedback.',
-d:'Fuel pressure in the rail is held steady, so open-time alone sets the amount. The fine spray matters: small droplets evaporate quickly and mix evenly with the air, giving clean, complete burning. Direct-injection engines spray straight into the cylinder at much higher pressure; the City sprays into the intake port instead, a simpler design that also keeps the intake valves washed clean.',
-c:'The City has multi-point injection: one injector per cylinder, spraying into the intake port. The fuel pump sits inside the 40-litre fuel tank at the rear.',
+d:'Fuel pressure in the rail is held steady, so open-time alone sets the amount. The fine spray matters: small droplets evaporate quickly and mix evenly with the air, giving clean, complete burning. Direct-injection engines spray straight into the cylinder at much higher pressure; this car sprays into the intake port instead, a simpler design that also keeps the intake valves washed clean.',
+c:'This car has multi-point injection: one injector per cylinder, spraying into the intake port. The fuel pump sits inside the 40-litre fuel tank at the rear.',
 k:'Injector trouble shows up as misfires, a rough idle or a fuel smell. The faint hum from the back for a couple of seconds when you switch on the ignition is the fuel pump priming, which is normal.',
 q:{q:'How does the ECU make an injector deliver more fuel?',o:['It holds the injector open longer','It raises the battery voltage','It spins the fuel pump faster'],e:'With rail pressure held steady, the amount of fuel depends on how long the injector is open, called the pulse width.'}},
 
@@ -129,7 +129,7 @@ q:{q:'How does the ECU make an injector deliver more fuel?',o:['It holds the inj
 b:'Each cylinder has a spark plug screwed into the head, with an ignition coil sitting on top of it. At exactly the right moment, the coil fires a spark across the plug\'s tip to light the compressed fuel-air mixture.',
 h:'A coil is a transformer: a few hundred turns of thick wire wrapped around tens of thousands of turns of thin wire. The ECU switches 12 V through the thick winding to build a magnetic field, then cuts it suddenly. The collapsing field induces tens of thousands of volts in the thin winding, enough to jump the tiny gap at the plug\'s tip.',
 d:'The flame takes time to spread, so the spark fires slightly before the piston reaches the top ("ignition advance"), with more advance at higher rpm. Too early and the mixture can detonate violently ("knock"); a knock sensor on the block listens for it and the ECU backs the timing off. At 3,000 rpm each cylinder fires 25 times a second, 100 sparks a second across all four.',
-c:'The City uses coil-on-plug ignition: four separate coils in a row on top of the engine, with no distributor or plug leads. Turn on X-ray to see the plugs and their sparks.',
+c:'This car uses coil-on-plug ignition: four separate coils in a row on top of the engine, with no distributor or plug leads. Turn on X-ray to see the plugs and their sparks.',
 k:'A misfiring cylinder feels like a shudder or stumble, often with a flashing check-engine light. Get it seen promptly: unburned fuel can overheat the catalytic converter. Replace plugs at the interval in the owner\'s manual.',
 q:{q:'Why does the spark fire slightly before the piston reaches the top?',o:['The flame needs time to spread','To push the piston down faster on the way up','To cool the cylinder walls'],e:'Burning isn\'t instant. Firing a little early means peak pressure arrives just after the top, right when it can push the piston down most effectively.'}},
 
@@ -137,7 +137,7 @@ q:{q:'Why does the spark fire slightly before the piston reaches the top?',o:['T
 b:'Only around a quarter to a third of petrol\'s energy ends up moving the car; most of the rest becomes heat. The radiator gets rid of it. Hot coolant from the engine flows through thin tubes, and air passing between them carries the heat away.',
 h:'Coolant travels through dozens of flat tubes lined with thin aluminium fins, entering hot and leaving cooler. The fins massively increase the surface touching the air. At speed, air rushes in through the grille; in traffic, electric fans pull it through.',
 d:'The radiator cap keeps the system under pressure, which raises the coolant\'s boiling point well above 100 °C, so the engine can run at its efficient temperature (around 90 °C) without boiling. In front of the radiator sits a similar-looking unit, the AC condenser, which dumps heat taken out of the cabin.',
-c:'Honda uses its blue, pre-mixed Type 2 coolant in models like the City. The whole system holds about 4 litres.',
+c:'This car uses a blue, pre-mixed Type 2 coolant. The whole system holds about 4 litres.',
 k:'Never open the radiator cap when the engine is hot: pressurised coolant can spray out and scald you. If the temperature gauge climbs toward H, pull over safely and switch off. Bugs and debris packed into the fins reduce cooling.',
 q:{q:'Why is the cooling system kept under pressure?',o:['Pressure raises the coolant\'s boiling point','It pushes coolant to the heater faster','It keeps air out of the fuel tank'],e:'Like a pressure cooker, higher pressure means a higher boiling point. That lets the engine run hot enough to be efficient without the coolant boiling.'}},
 
@@ -145,7 +145,7 @@ q:{q:'Why is the cooling system kept under pressure?',o:['Pressure raises the co
 b:'Behind the radiator are electric fans. When you\'re stuck in traffic with no air rushing through the grille, they switch on to keep the engine cool.',
 h:'The ECU watches coolant temperature. Past a set point, it switches the fans on through a relay; when things cool down, it switches them off. They also run when the AC is on, because the AC condenser needs airflow too.',
 d:'Older cars drove a fan from the engine all the time, wasting power. Electric fans run only when needed, which saves fuel and lets a cold engine warm up faster.',
-c:'The City has two fans side by side. Press "Run engine" to see them spin.',
+c:'This car has two fans side by side. Press "Run engine" to see them spin.',
 k:'If the temperature climbs only in traffic but is fine on the highway, suspect the fans, their fuse or relay, or the temperature sensor.',
 q:{q:'An engine overheats in traffic but is fine on the highway. Most likely culprit?',o:['The cooling fans aren\'t switching on','A clogged fuel filter','Worn brake pads'],e:'On the highway, air rams through the radiator on its own. In traffic, only the fans move air, so a fan fault shows up there first.'}},
 
@@ -153,7 +153,7 @@ q:{q:'An engine overheats in traffic but is fine on the highway. Most likely cul
 b:'This see-through plastic bottle holds extra coolant. It has MIN and MAX marks so you can see at a glance whether the level is right.',
 h:'As coolant heats up it expands, and the extra flows out of the radiator into this bottle. As the engine cools and the coolant shrinks, it\'s drawn back in. So the radiator stays completely full, and the level you see moves up and down with temperature.',
 d:'Coolant isn\'t just water. It\'s water mixed with glycol (antifreeze) plus corrosion inhibitors. Glycol raises the boiling point and lowers the freezing point; the inhibitors protect the aluminium engine and radiator from corrosion and scale. Plain water would boil sooner and slowly corrode the engine from inside.',
-c:'Check it with the engine cold and the car on level ground. Top up with Honda-approved coolant, not plain water. In this model, yellow marks the things you can check yourself.',
+c:'Check it with the engine cold and the car on level ground. Top up with the coolant the maker specifies, not plain water. In this model, yellow marks the things you can check yourself.',
 k:'Needing to top up repeatedly means there\'s a leak. Look for crusty blue or white residue on hoses, puddles, or a sweet smell after driving.',
 q:{q:'When should you check the coolant reservoir level?',o:['Engine cold, car on level ground','Straight after a long drive','With the engine revving'],e:'Hot coolant has expanded, so the level reads high. Cold and level gives a true reading, and it keeps you away from hot, pressurised parts.'}},
 
@@ -169,7 +169,7 @@ q:{q:'What does the thermostat do when the engine is cold?',o:['Stays closed so 
 b:'The oil pan, or sump, bolts to the bottom of the block and holds the engine oil. A drain plug at the bottom lets the old oil out at service time.',
 h:'An oil pump draws oil from the pan through a mesh strainer and pushes it under pressure through passages to the crankshaft bearings, camshaft, valve gear and timing chain. The oil then drains back down into the pan to go round again, a continuous loop.',
 d:'Oil does more than make things slippery. It holds moving metal parts apart on a microscopic film so they never actually touch, carries heat away from pistons and bearings, carries dirt and soot to the filter, and helps seal the piston rings. Without oil pressure, the bearings would be destroyed within moments.',
-c:'The City holds about 3.6 litres of oil including the filter. Use the grade given in the owner\'s manual.',
+c:'This car holds about 3.6 litres of oil including the filter. Use the grade given in the owner\'s manual.',
 k:'If the red oil-can warning light comes on while driving, stop safely and switch off as soon as you can: it means low oil pressure, and driving on can wreck the engine. Also watch for oil drips under the car.',
 q:{q:'The red oil-can light comes on while you\'re driving. What should you do?',o:['Stop safely and switch off as soon as possible','Keep driving until the next service','Top up the coolant'],e:'That light means oil pressure has dropped. Without pressure the bearings lose their oil film, so every extra minute risks serious damage.'}},
 
@@ -177,7 +177,7 @@ q:{q:'The red oil-can light comes on while you\'re driving. What should you do?'
 b:'The oil filter is a small canister screwed onto the engine. All the oil passes through it to have metal particles, soot and dirt removed.',
 h:'Inside is a pleated paper element. Oil flows in around the edge, through the paper and out through the centre. A bypass valve lets oil skip the filter if it ever clogs (dirty oil beats no oil), and a one-way valve keeps oil in the filter when the engine is off so pressure builds instantly at start-up.',
 d:'Most engine wear happens in the first seconds after a cold start, before oil has fully circulated. That\'s why that one-way valve matters, and why it\'s better to drive gently for the first few minutes than to rev a cold engine.',
-c:'It\'s replaced at every oil change on the City.',
+c:'It\'s replaced at every oil change on this car.',
 k:'Change it with every oil change, using a genuine or good-quality equivalent. A cheap filter with weak valves can cost more in wear than it saves.',
 q:{q:'Why does an oil filter have a bypass valve?',o:['So oil still flows if the filter clogs','To let water escape the engine','To switch between oil grades'],e:'If the element were completely blocked, the bypass opens so the engine still gets oil. Unfiltered oil is far less harmful than none.'}},
 
@@ -185,7 +185,7 @@ q:{q:'Why does an oil filter have a bypass valve?',o:['So oil still flows if the
 b:'The dipstick is a long, thin metal strip with a brightly coloured handle. Pull it out and it shows how much oil is in the sump.',
 h:'Park on level ground and switch off for a few minutes so the oil drains back down. Pull the dipstick out, wipe it clean, push it fully back in, then pull it out again. The oil should sit between the two marks. Below the lower mark, top up through the filler cap a little at a time.',
 d:'The colour tells a story. Fresh oil is amber; dark brown to black is normal after use. Milky or frothy oil can mean coolant contamination. Gritty oil is overdue for a change. Too much oil is also bad: the spinning crankshaft can whip it into foam.',
-c:'On the City it\'s at the front of the engine with a brightly coloured loop handle (yellow in this model).',
+c:'On this car it\'s at the front of the engine with a brightly coloured loop handle (yellow in this model).',
 k:'Check it every couple of weeks and before long trips. Needing frequent top-ups means the engine is burning or leaking oil.',
 q:{q:'What\'s the right way to read the dipstick?',o:['Engine off a few minutes, level ground, wipe and re-dip','Engine running at idle','Straight after switching off, parked on a slope'],e:'Waiting lets the oil drain back to the sump, and level ground stops it pooling to one side. Wiping and re-dipping gives a clean, true line.'}},
 
@@ -193,7 +193,7 @@ q:{q:'What\'s the right way to read the dipstick?',o:['Engine off a few minutes,
 b:'The oil filler cap on top of the valve cover is where you pour in engine oil. It usually has an oil-can symbol on it.',
 h:'Oil poured in here runs down through the valve gear into the sump. Pour slowly, a little at a time, then wait and re-check the dipstick, because overfilling is easy.',
 d:'Glance under the cap when you open it. A little light-brown residue can be normal with lots of very short trips (condensation), but thick, milky residue together with coolant loss can be a sign of head gasket failure.',
-c:'On the City it sits on top of the head cover. Don\'t confuse it with the coolant or brake fluid caps: always read the symbol.',
+c:'On this car it sits on top of the head cover. Don\'t confuse it with the coolant or brake fluid caps: always read the symbol.',
 k:'Make sure it\'s screwed back on firmly. A missing cap sprays oil around the engine bay.',
 q:{q:'Where does oil go after you pour it into the filler?',o:['Down through the valve gear into the sump','Straight into the cylinders','Into the transmission'],e:'The filler opens into the top of the engine. Oil trickles down past the valve gear and collects in the sump, where the pump picks it up.'}},
 
@@ -209,7 +209,7 @@ q:{q:'What does the oxygen sensor tell the ECU?',o:['Whether the mixture is rich
 b:'The catalytic converter is a metal can in the exhaust. Inside is a honeycomb coated with precious metals that turn the most harmful exhaust gases into much less harmful ones.',
 h:'Its "three-way" catalyst does three jobs at once: carbon monoxide becomes carbon dioxide, unburned fuel becomes carbon dioxide and water, and nitrogen oxides become plain nitrogen. A catalyst speeds up a reaction without being used up, so it keeps working for years.',
 d:'It only works properly when hot (a few hundred degrees) and when the mixture is kept very close to the ideal 14.7:1, which is why the ECU constantly nudges the mixture slightly rich and slightly lean using oxygen-sensor feedback. A second oxygen sensor after the converter checks it\'s doing its job. The coating uses platinum, palladium and rhodium.',
-c:'On the City it sits close to the exhaust manifold, so it heats up quickly after a cold start.',
+c:'On this car it sits close to the exhaust manifold, so it heats up quickly after a cold start.',
 k:'A rotten-egg smell, rattling from underneath or a loss of power can point to a failing converter. The main killer is misfires: unburned fuel ignites inside the converter and overheats it, so fix misfires quickly.',
 q:{q:'What usually destroys a catalytic converter?',o:['Unburned fuel from misfires overheating it','Driving through heavy rain','Using the AC a lot'],e:'Raw fuel from a misfiring cylinder burns inside the honeycomb and can melt it. That\'s why a flashing check-engine light needs prompt attention.'}},
 
@@ -217,7 +217,7 @@ q:{q:'What usually destroys a catalytic converter?',o:['Unburned fuel from misfi
 b:'The battery is a 12-volt box that stores electrical energy. Its main job is to power the starter motor to start the engine. Once the engine is running, the alternator takes over powering the car and recharges the battery.',
 h:'Inside are six cells of about 2.1 V each, made of lead plates in diluted sulphuric acid. Discharging turns the plates into lead sulphate and releases electricity; charging reverses it. The positive (+, red) and negative (−, black) terminals connect it to the car. The negative is bolted to the car\'s metal body, which acts as the return path for every circuit.',
 d:'Starting takes a huge burst of current, well over 100 amps for a second or two. Age, deep discharges and heat all reduce a battery\'s ability to deliver it. In hot climates, heat is a bigger battery killer than cold, because it speeds up internal corrosion. Most car batteries last a few years.',
-c:'The City\'s battery sits at the front of the engine bay, on the side opposite the engine, next to the fuse box.',
+c:'This car\'s battery sits at the front of the engine bay, on the side opposite the engine, next to the fuse box.',
 k:'Signs of a weak battery: slow cranking, clicking when you try to start, dim lights at start-up. Keep the terminals clean and tight; white or green crust can be cleaned off. Follow the owner\'s manual if you ever jump-start.',
 q:{q:'Once the engine is running, what powers the car\'s electrics?',o:['The alternator','The battery alone','The starter motor'],e:'The belt-driven alternator supplies everything while the engine runs and tops the battery back up.'}},
 
@@ -225,17 +225,17 @@ q:{q:'Once the engine is running, what powers the car\'s electrics?',o:['The alt
 b:'The alternator is a small generator driven by the drive belt. While the engine runs, it produces electricity for the lights, AC blower, infotainment and ECU, and recharges the battery.',
 h:'Inside, a spinning electromagnet (the rotor) sweeps past fixed copper windings (the stator), producing alternating current. Diodes convert it to the direct current the car uses, and a regulator holds the output around 13.5 to 14.5 V, enough to charge a 12 V battery without overcharging it.',
 d:'Electricity isn\'t free: the more you draw, the harder the alternator is to turn and the more fuel the engine burns. Many modern cars vary alternator output, charging harder when you lift off the throttle and easing off when you accelerate, to save fuel.',
-c:'On the City it\'s driven by the belt at the end of the engine. In "Run engine" mode, see how its small pulley spins faster than the crankshaft pulley.',
+c:'On this car it\'s driven by the belt at the end of the engine. In "Run engine" mode, see how its small pulley spins faster than the crankshaft pulley.',
 k:'A battery-shaped warning light while driving means the alternator isn\'t charging, and you\'re running on battery alone. Head somewhere safe soon. A whine that rises with engine speed can be failing alternator bearings.',
 q:{q:'The battery light comes on while you\'re driving. What does it usually mean?',o:['The alternator isn\'t charging','The battery is overcharged','The headlights are on'],e:'The light watches the charging system. It means the alternator (or its belt) has stopped supplying power, so the battery is draining.'}},
 
 {id:'starter',name:'Starter motor',sys:'electrical',tag:'A powerful electric motor that cranks the engine to life.',
 b:'An engine can\'t start itself; it has to be turning before combustion can take over. The starter motor spins it when you press the start button or turn the key.',
 h:'When you start the car, a solenoid on the starter does two things: it pushes a small gear (the pinion) out to mesh with the big toothed ring on the engine\'s flywheel, and it closes a heavy switch that sends battery power to the motor. The motor spins the engine at a few hundred rpm until it fires, then the pinion pulls back.',
-d:'It\'s one of the highest-current devices in the car, drawing well over 100 amps, which is why its cable is so thick. In an automatic like the City\'s CVT, the starter only works in P or N, so the car can\'t lurch forward as it starts.',
+d:'It\'s one of the highest-current devices in the car, drawing well over 100 amps, which is why its cable is so thick. In an automatic like this car\'s CVT, the starter only works in P or N, so the car can\'t lurch forward as it starts.',
 c:'It\'s mounted low, where the engine and transmission join, so it\'s hard to see from above.',
 k:'A single click and no cranking usually means a weak battery or a bad connection, sometimes the starter solenoid. A grinding noise means the pinion isn\'t meshing cleanly. Don\'t crank for more than about 10 seconds at a time.',
-q:{q:'Why will the CVT City only start in P or N?',o:['For safety, so it can\'t lurch forward','The starter is weaker in Drive','To save fuel'],e:'A safety switch blocks the starter in any drive position, so the car can\'t jump forward or backward the moment the engine fires.'}},
+q:{q:'Why will this CVT car only start in P or N?',o:['For safety, so it can\'t lurch forward','The starter is weaker in Drive','To save fuel'],e:'A safety switch blocks the starter in any drive position, so the car can\'t jump forward or backward the moment the engine fires.'}},
 
 {id:'fuseBox',name:'Fuse & relay box',sys:'electrical',tag:'Protects every circuit from overloads.',
 b:'The fuse box holds fuses and relays. A fuse is a deliberately weak link: if too much current flows, such as in a short circuit, it melts and cuts the power before the wiring overheats.',
@@ -246,7 +246,7 @@ k:'If one electrical thing suddenly stops working (horn, power socket, a light),
 q:{q:'A fuse keeps blowing as soon as you replace it. What should you do?',o:['Find the fault, and never fit a bigger fuse','Fit a higher-amp fuse','Wrap the fuse in foil'],e:'The fuse is doing its job: something is drawing too much current. A bigger fuse just moves the failure to the wiring, which can cause a fire.'}},
 
 {id:'ecu',name:'ECU (engine computer)',sys:'electrical',tag:'The engine\'s brain: reads sensors, controls fuel, spark and more.',
-b:'The ECU (engine control unit; Honda often calls it the PCM) is a small computer. It reads dozens of sensors many times per second and decides how much fuel to inject, when to fire each spark plug, when to switch VTEC, when to run the fans and more.',
+b:'The ECU (engine control unit; some makers call it the PCM) is a small computer. It reads dozens of sensors many times per second and decides how much fuel to inject, when to fire each spark plug, when to switch VTEC, when to run the fans and more.',
 h:'Inputs include crankshaft and camshaft position, manifold pressure, throttle and pedal position, coolant and air temperature, oxygen sensors and the knock sensor. Outputs include the injectors, ignition coils, idle control, VTEC solenoid, fans and fuel pump. It looks up "maps", tables that say "at this rpm and this load, use this much fuel and this much spark advance", then corrects them in real time from sensor feedback.',
 d:'When a sensor reading goes out of range, the ECU stores a trouble code and lights the check-engine lamp. A mechanic reads it by plugging a scanner into the diagnostic (OBD) port under the dashboard. In a CVT car the ECU also works with the transmission controller so engine and gearbox act as one.',
 c:'In this model it\'s shown near the firewall; on the real car it\'s often tucked out of sight, and its location varies.',
@@ -254,50 +254,50 @@ k:'A steady check-engine light: get it scanned soon. A flashing one: a serious m
 q:{q:'What does a flashing (not steady) check-engine light usually mean?',o:['A serious misfire that can damage the catalytic converter','It\'s time for an oil change','The fuel cap is slightly loose'],e:'Flashing is the ECU\'s urgent warning, usually for misfires bad enough to overheat the catalytic converter. A loose fuel cap gives a steady light.'}},
 
 {id:'transmission',name:'CVT transmission',sys:'drivetrain',tag:'Matches engine speed to wheel speed, with no fixed gears.',
-b:'An engine only makes useful power within a range of speeds, roughly 1,000 to 6,500 rpm, but the wheels must turn at anything from zero to highway speed. The transmission bridges that gap. The City\'s CVT (continuously variable transmission) does it smoothly, without gear steps.',
+b:'An engine only makes useful power within a range of speeds, roughly 1,000 to 6,500 rpm, but the wheels must turn at anything from zero to highway speed. The transmission bridges that gap. This car\'s CVT (continuously variable transmission) does it smoothly, without gear steps.',
 h:'A CVT has two pulleys joined by a steel push-belt. Each pulley is a pair of cones that can slide closer together or further apart, changing the diameter the belt rides on. A small engine-side pulley driving a big wheel-side pulley is like 1st gear: strong pull from rest. Big driving small is like top gear: relaxed cruising. Anything in between is possible, so the engine can stay at its most efficient or most powerful speed.',
-d:'Because the engine speed can be held steady while the car speeds up, CVTs can feel like a "rubber band": revs rise first, then speed catches up. Honda\'s CVTs of this era start off through a torque converter for smoothness, and use shift logic that imitates stepped gears when you accelerate hard. The differential, which lets the two front wheels turn at different speeds in corners, sits inside the same case.',
-c:'The City V CVT has paddle shifters behind the steering wheel. They select preset ratios that act like gears, handy for engine braking downhill. Turn on X-ray to see the torque converter, pulleys, belt and final drive inside the case.',
-k:'CVTs need the correct Honda CVT fluid, changed on schedule; overdue fluid is the most common cause of CVT trouble. Warning signs: judder when pulling away, whining, or slipping (revs rise but the car doesn\'t speed up).',
+d:'Because the engine speed can be held steady while the car speeds up, CVTs can feel like a "rubber band": revs rise first, then speed catches up. This car\'s CVT starts off through a torque converter for smoothness, and uses shift logic that imitates stepped gears when you accelerate hard. The differential, which lets the two front wheels turn at different speeds in corners, sits inside the same case.',
+c:'This car\'s CVT has paddle shifters behind the steering wheel. They select preset ratios that act like gears, handy for engine braking downhill. Turn on X-ray to see the torque converter, pulleys, belt and final drive inside the case.',
+k:'CVTs need the correct CVT fluid from the maker, changed on schedule; overdue fluid is the most common cause of CVT trouble. Warning signs: judder when pulling away, whining, or slipping (revs rise but the car doesn\'t speed up).',
 q:{q:'How does a CVT change its ratio?',o:['Pulley halves slide to change where the belt rides','It switches between six fixed gears','Its clutch slips more or less'],e:'Squeezing a pulley\'s cones together pushes the belt outward (bigger diameter); spreading them lets it sink in. One pulley grows as the other shrinks.'}},
 
 {id:'torqueConverter',name:'Torque converter',sys:'drivetrain',internal:true,tag:'An oil-filled coupling that lets the engine keep running while the wheels stand still.',
-b:'With a manual gearbox you press a clutch pedal to disconnect the engine when you stop. The City\'s CVT does that job automatically with a torque converter: a sealed, oil-filled doughnut bolted to the end of the crankshaft. It\'s why you can wait at a red light in D without stalling.',
+b:'With a manual gearbox you press a clutch pedal to disconnect the engine when you stop. This car\'s CVT does that job automatically with a torque converter: a sealed, oil-filled doughnut bolted to the end of the crankshaft. It\'s why you can wait at a red light in D without stalling.',
 h:'Inside are two fan-like wheels facing each other in oil. The impeller (orange in X-ray) is bolted to the engine through a thin flexplate and spins at engine speed, flinging oil outward. That oil strikes the blades of the turbine (yellow) and makes it turn, and the turbine drives the CVT\'s input shaft. At idle the oil flow is too weak to move the car much (that gentle creep you feel in D); press the accelerator and the flow becomes strong enough to pull the car along.',
 d:'Between the two sits the stator, a small finned wheel on a one-way clutch. It redirects the oil coming back from the turbine so it helps the impeller instead of fighting it, which multiplies torque while the turbine is much slower than the impeller, exactly when you pull away. An oil coupling always slips a little and wastes that energy as heat, so once you\'re moving, a lock-up clutch inside clamps the impeller and turbine together for a direct, efficient link.',
-c:'Honda\'s CVTs of this era start off through a torque converter, which is why the City pulls away smoothly and creeps in D. In the Drive simulator, watch the "Converter" readout change from slipping to locked as you pull away.',
+c:'This car\'s CVT starts off through a torque converter, which is why it pulls away smoothly and creeps in D. In the Drive simulator, watch the "Converter" readout change from slipping to locked as you pull away.',
 k:'It shares the CVT fluid, so on-time CVT fluid changes look after it too. A judder at low speed under light throttle can point to the lock-up clutch. On a slope, hold the car with the brake, not the accelerator: holding it on the throttle overheats the fluid.',
-q:{q:'Why doesn\'t the City stall when you stop in D?',o:['The torque converter lets the engine spin while the wheels stay still','The engine switches itself off','The CVT shifts into neutral by itself'],e:'The impeller keeps turning with the engine, but the oil coupling slips, so the turbine and wheels can stay still without stalling the engine.'}},
+q:{q:'Why doesn\'t this car stall when you stop in D?',o:['The torque converter lets the engine spin while the wheels stay still','The engine switches itself off','The CVT shifts into neutral by itself'],e:'The impeller keeps turning with the engine, but the oil coupling slips, so the turbine and wheels can stay still without stalling the engine.'}},
 
 {id:'cvtPulleys',name:'CVT pulleys & steel belt',sys:'drivetrain',internal:true,tag:'Two variable-size pulleys and a steel belt: the heart of the CVT.',
 b:'Inside the CVT case are two pulleys joined by a belt. The one turned by the engine is the primary (drive) pulley; the one that passes power on toward the wheels is the secondary (driven) pulley. By changing their effective sizes, the CVT changes its ratio smoothly, with no steps.',
 h:'Each pulley is two cone-shaped halves (sheaves) facing each other to form a V. Push the halves together and the belt is squeezed outward onto a bigger circle; pull them apart and it sinks inward onto a smaller one. The belt\'s length is fixed, so when the primary gets bigger the secondary must get smaller. Small primary with big secondary gives a low ratio for pulling away; big primary with small secondary gives overdrive for cruising.',
 d:'The belt isn\'t rubber. It\'s hundreds of thin steel elements threaded onto bands of thin steel rings, and it transmits power by pushing rather than pulling, which is why it\'s called a push belt. Oil pressure, set by the transmission computer, moves the sheaves and clamps the belt just hard enough to stop it slipping: too little and it slips, too much and it wastes energy. The pulleys can sit anywhere between their limits, so the engine can be held at whatever speed the computer chooses.',
 c:'Open the Drive simulator and press "Accelerate to 100". Watch the belt climb up the orange primary pulley while it sinks down the green secondary one.',
-k:'The fluid lubricates, cools and provides the clamping pressure, so use only Honda\'s CVT fluid and change it on schedule. A whine that rises with road speed, or slipping (revs flare but the car doesn\'t respond), needs a specialist to check it.',
+k:'The fluid lubricates, cools and provides the clamping pressure, so use only the CVT fluid the maker specifies and change it on schedule. A whine that rises with road speed, or slipping (revs flare but the car doesn\'t respond), needs a specialist to check it.',
 q:{q:'When the CVT shifts to a taller ratio for cruising, what happens to the pulleys?',o:['The primary gets bigger and the secondary gets smaller','Both pulleys get bigger','The belt jumps to a different pair of pulleys'],e:'The belt length is fixed, so the pulleys always change in opposite directions. A big primary driving a small secondary turns the output faster than the engine.'}},
 
 {id:'finalDrive',name:'Final drive & differential',sys:'drivetrain',internal:true,tag:'One last gear reduction, plus a clever gearset that lets the wheels turn at different speeds.',
 b:'Power leaving the CVT still spins too fast for the wheels. A small gear on the CVT\'s output (the pinion) turns a much bigger ring gear, the final drive, which slows it down and multiplies the force. The ring gear carries the differential, which sends power out to both driveshafts.',
 h:'Driving straight, both front wheels turn at the same speed, so the differential simply rotates as one piece with the ring gear. In a corner the outer wheel has further to travel than the inner one. Small bevel gears inside the differential (spider gears) let one wheel speed up while the other slows down, so neither tyre gets dragged or scrubbed.',
 d:'The catch is that an open differential gives both wheels equal torque. If one front wheel is on mud and spins, the other gets almost nothing. Traction and stability control systems fix this by braking the spinning wheel, pushing torque across to the one with grip. The overall gearing from engine to wheels is the CVT ratio multiplied by the final-drive ratio.',
-c:'In a front-wheel-drive car like the City, the final drive and differential live in the same case as the CVT. Together they\'re called a transaxle.',
+c:'In a front-wheel-drive car like this one, the final drive and differential live in the same case as the CVT. Together they\'re called a transaxle.',
 k:'In this layout it shares the gearbox fluid, so there\'s nothing separate to service. A clunk when moving off, or a whine that changes with road speed, can point to final-drive wear.',
 q:{q:'Why does a car need a differential?',o:['In a turn, the outer wheel must spin faster than the inner one','To change the CVT ratio','To cool the transmission fluid'],e:'The outer wheel travels a longer path through a corner. The differential lets the two wheels turn at different speeds while both are driven.'}},
 
 {id:'driveshafts',name:'Driveshafts',sys:'drivetrain',tag:'Carry power from the transmission to the front wheels.',
-b:'The City is front-wheel drive: the engine powers only the front wheels. Two driveshafts run from the transmission out to each front wheel.',
+b:'This car is front-wheel drive: the engine powers only the front wheels. Two driveshafts run from the transmission out to each front wheel.',
 h:'Each driveshaft has a flexible constant-velocity (CV) joint at each end. These let the wheel move up and down over bumps and turn for steering while still getting smooth, steady power. Rubber boots filled with grease protect the joints.',
 d:'Because the engine sits sideways and off-centre, the two shafts would naturally be different lengths, and unequal shafts tug the steering under hard acceleration ("torque steer"). Many front-drive cars add an intermediate shaft on one side to even out the lengths.',
-c:'Engine sideways (transverse) plus front-wheel drive makes a compact package that leaves more room for people and luggage, part of why the City has a 510-litre boot.',
+c:'Engine sideways (transverse) plus front-wheel drive makes a compact package that leaves more room for people and luggage, part of why this car has a 510-litre boot.',
 k:'A clicking noise when turning sharply at low speed is the classic sign of a worn outer CV joint. A torn boot flings grease onto the inside of the wheel; caught early, only the boot needs replacing.',
 q:{q:'Clicking when you make tight, slow turns usually points to…',o:['A worn CV joint','A weak battery','Low coolant'],e:'The outer CV joint works hardest at full steering lock. Wear shows up as a rhythmic click exactly then.'}},
 
 {id:'wheels',name:'Wheels, tyres & front brakes',sys:'chassis',tag:'Where all the engine\'s work finally meets the road.',
 b:'Each tyre touches the road over a patch roughly the size of your palm, and those four patches are the car\'s only contact with the ground. Behind each front wheel is a disc brake that slows the car by squeezing a spinning disc.',
-h:'When you press the brake pedal, hydraulic fluid pushes pistons in the brake caliper, which clamp pads against the spinning disc. Friction turns the car\'s motion into heat. The City\'s front discs are ventilated (two plates with cooling vanes between them) to shed that heat; the rear brakes are drums.',
+h:'When you press the brake pedal, hydraulic fluid pushes pistons in the brake caliper, which clamp pads against the spinning disc. Friction turns the car\'s motion into heat. This car\'s front discs are ventilated (two plates with cooling vanes between them) to shed that heat; the rear brakes are drums.',
 d:'Under hard braking the car\'s weight shifts forward, so the front brakes do most of the work, which is why they\'re the bigger, ventilated ones. ABS watches each wheel\'s speed and rapidly releases and reapplies the brake if a wheel is about to lock, so you can still steer while braking hard.',
-c:'The correct tyre pressures for the City are on a sticker on the driver\'s door frame. Check them with the tyres cold.',
+c:'The correct tyre pressures for this car are on a sticker on the driver\'s door frame. Check them with the tyres cold.',
 k:'Squealing when braking means the pads are near their wear indicator; grinding means metal on metal, so get it fixed right away. Check tyre pressures monthly: under-inflated tyres waste fuel and wear out at the edges.',
 q:{q:'Why are the front brakes bigger than the rear ones?',o:['Weight shifts forward when you brake','Front wheels spin faster than rear wheels','Rear wheels don\'t need to stop'],e:'Braking throws weight onto the front tyres, so they can deliver most of the stopping force and need brakes big enough to handle the heat.'}},
 
@@ -305,7 +305,7 @@ q:{q:'Why are the front brakes bigger than the rear ones?',o:['Weight shifts for
 b:'The round domes on each side of the engine bay are the tops of the front suspension struts. A strut combines a coil spring, which absorbs bumps, and a shock absorber, which stops the car bouncing.',
 h:'When you hit a bump, the spring compresses to soak up the impact. Without damping it would keep bouncing, so the shock absorber forces oil through small holes, turning that bouncing energy into heat. The strut also acts as the pivot the wheel steers around.',
 d:'The strut\'s top mount includes a bearing, so the whole strut rotates as you steer. This MacPherson design is compact, leaving room for the engine and driveshafts between the struts, which is why it suits front-drive cars so well.',
-c:'The City uses MacPherson struts with coil springs at the front and a simpler torsion beam at the rear.',
+c:'This car uses MacPherson struts with coil springs at the front and a simpler torsion beam at the rear.',
 k:'A car that keeps bouncing after a bump, knocks over potholes or dives hard under braking may need new shock absorbers. Oily streaks on the strut body mean it\'s leaking.',
 q:{q:'What does a shock absorber do?',o:['Stops the spring from bouncing','Carries the car\'s weight','Steers the wheels'],e:'The spring holds the car up; the shock absorber controls the spring\'s motion so the car settles after a bump instead of bouncing.'}},
 
@@ -313,7 +313,7 @@ q:{q:'What does a shock absorber do?',o:['Stops the spring from bouncing','Carri
 b:'The big round drum on the firewall is the brake booster. The master cylinder is bolted to its front, with the brake fluid reservoir on top. Together they turn a gentle press of the pedal into strong braking at all four wheels.',
 h:'The booster has a large diaphragm with engine vacuum on one side and air pressure on the other, which adds force to your push. The master cylinder turns that push into hydraulic pressure in the brake fluid. Fluid can\'t be squashed, so the pressure travels instantly through the brake lines to every wheel.',
 d:'The system is split into two separate circuits, so a leak in one still leaves braking on the other. Brake fluid absorbs moisture from the air over time; water lowers its boiling point, and boiling fluid forms vapour bubbles that make the pedal go soft. That\'s why brake fluid is replaced every few years even if it looks fine.',
-c:'On the right-hand-drive City it\'s on the driver\'s (right) side of the firewall, in line with the pedal. The reservoir cap shows which fluid type to use.',
+c:'On this right-hand-drive car it\'s on the driver\'s (right) side of the firewall, in line with the pedal. The reservoir cap shows which fluid type to use.',
 k:'The fluid level drops slowly as the pads wear, but a sudden drop means a leak: get it checked before driving. A hard pedal with the engine off is normal (no vacuum); a soft or spongy pedal is not.',
 q:{q:'Why does brake fluid need replacing even if it looks clean?',o:['It absorbs water, which lowers its boiling point','It slowly turns into oil','It evaporates away'],e:'Brake fluid draws moisture from the air. Wet fluid can boil under hard braking, forming bubbles that make the pedal sink.'}},
 
@@ -321,7 +321,7 @@ q:{q:'Why does brake fluid need replacing even if it looks clean?',o:['It absorb
 b:'The AC compressor is a pump driven by the drive belt. It squeezes the refrigerant gas, the first step in moving heat from inside the cabin to outside. The condenser is the thin radiator-like panel in front of the main radiator.',
 h:'The AC is a heat-moving loop. The compressor squeezes refrigerant into a hot, high-pressure gas; the condenser cools it into a liquid; an expansion valve drops its pressure so it turns very cold; the evaporator behind the dashboard soaks up cabin heat as the refrigerant boils; then it returns to the compressor. Your fridge works the same way.',
 d:'Many compressors use an electromagnetic clutch on the pulley so they only work when needed; you may hear a click and feel the engine note change when the AC engages. On a small engine the compressor\'s load is noticeable, so the ECU raises the idle slightly with the AC on.',
-c:'On the City it\'s mounted low on the engine, on the same belt as the alternator.',
+c:'On this car it\'s mounted low on the engine, on the same belt as the alternator.',
 k:'Weak cooling usually means low refrigerant from a slow leak, so ask for a leak test rather than just a regas. Running the AC regularly keeps its seals lubricated.',
 q:{q:'What does the condenser in front of the radiator do?',o:['Releases the cabin\'s heat to the outside air','Cools the engine oil','Filters the incoming air'],e:'The refrigerant arrives hot from the compressor carrying the cabin\'s heat. The condenser lets the outside air carry that heat away.'}},
 
@@ -329,14 +329,14 @@ q:{q:'What does the condenser in front of the radiator do?',o:['Releases the cab
 b:'An easy one: the cap with a windscreen symbol is the washer fluid filler. Below it is a plastic tank and a small electric pump that sprays the windscreen.',
 h:'Pull the wiper stalk and the pump pushes fluid through thin tubes to the nozzles on the bonnet.',
 d:'Plain water works but can leave streaks and grow algae; washer concentrate cuts grime and squashed bugs. Avoid dishwashing liquid, which can smear and leave residue.',
-c:'On the City, look for the blue cap with the windscreen-and-spray symbol near the front corner.',
+c:'On this car, look for the blue cap with the windscreen-and-spray symbol near the front corner.',
 k:'Top it up whenever it\'s low. It\'s the only fluid in the bay you can top up with plain water in a pinch.',
 q:{q:'Which of these can you safely top up with plain water in a pinch?',o:['Washer fluid','Brake fluid','Engine oil'],e:'Water in brake fluid lowers its boiling point and water in engine oil ruins lubrication. The washer tank is the only safe one.'}},
 {id:'oilPump',name:'Oil pump',sys:'oil',internal:true,tag:'Pushes oil under pressure to every moving part.',
 b:'The oil pump is the heart of the lubrication system. Driven by the crankshaft, it sucks oil up from the sump through a strainer and pushes it under pressure through passages to the bearings, camshaft, valve gear, timing chain and VTEC mechanism.',
 h:'Many modern engines use a rotor (gerotor) pump: an inner rotor with lobes turns inside an outer ring that has one more lobe. As they turn, the pockets between them grow, sucking oil in from the pickup, then shrink, squeezing it out under pressure. A relief valve bleeds off the excess so pressure doesn\'t climb too high at high rpm.',
 d:'The pump makes flow; pressure comes from the resistance of the tiny bearing clearances. That\'s why worn bearings show up as low oil pressure: oil escapes through the widened gaps too easily. A pressure switch lights the red oil-can warning if pressure falls below a safe minimum. Cold, thick oil gives higher pressure but flows more slowly at start-up.',
-c:'On engines like the City\'s the pump sits at the timing-chain end and is driven from the crankshaft. In X-ray, the amber rotors turn with the engine; switch on Flows with Lubrication selected to follow the oil.',
+c:'On engines like this one the pump sits at the timing-chain end and is driven from the crankshaft. In X-ray, the amber rotors turn with the engine; switch on Flows with Lubrication selected to follow the oil.',
 k:'The pump itself rarely fails. Low oil level, or sludge from overdue oil changes blocking the pickup strainer, starves it. That\'s why the oil-can light means stop now.',
 q:{q:'What does the red oil-can warning light actually measure?',o:['Oil pressure','The oil level in the sump','Oil temperature'],e:'It\'s fed by a pressure switch. The light means pressure is too low to protect the bearings, whatever the cause.'}},
 
@@ -391,12 +391,12 @@ q:{q:'How does a cold engine change the fuelling?',o:['The ECU adds extra fuel',
 b:'Under the engine is a strong steel frame, the subframe. Each front wheel hangs from it on a lower control arm, while the strut holds the top. An anti-roll bar, a springy steel rod, links the two sides.',
 h:'Each control arm pivots on rubber bushes at the subframe and on a ball joint at the wheel, so the wheel can move up and down and steer, but can\'t shift forward or back. The anti-roll bar twists when one side of the car rises more than the other, as it does in a corner, and pushes back to reduce body roll. On a bump that hits both wheels equally, it simply rotates and does nothing.',
 d:'The positions of these pivots set the wheel alignment angles: camber (the wheel\'s tilt in or out), caster (the backward lean of the steering axis, which makes the steering self-centre) and toe (whether the wheels point slightly in or out). Potholes can knock these out, which is why alignment is checked after a hard hit or when tyres wear unevenly.',
-c:'The City uses MacPherson struts with lower control arms at the front. On many cars the subframe also carries some of the engine and gearbox mounts.',
+c:'This car uses MacPherson struts with lower control arms at the front. On many cars the subframe also carries some of the engine and gearbox mounts.',
 k:'Clunks over bumps can mean worn control-arm bushes, ball joints or anti-roll bar links (the links are a common, inexpensive wear item). Uneven tyre wear, or a car that pulls to one side, calls for a wheel alignment.',
 q:{q:'What does the anti-roll bar do?',o:['Resists body roll when one side compresses more than the other','Absorbs bumps that hit both wheels equally','Turns the front wheels'],e:'It\'s a torsion spring linking both sides. It only twists, and so only pushes back, when the two sides move differently, as in a corner.'}},
 
 {id:'rearSuspension',name:'Rear torsion beam suspension',sys:'chassis',tag:'A simple, compact rear suspension: a beam that twists.',
-b:'The City\'s rear wheels sit on a torsion beam: a steel beam joining two trailing arms. Each arm pivots on a rubber bush at its front end, and a coil spring and a shock absorber control each side.',
+b:'This car\'s rear wheels sit on a torsion beam: a steel beam joining two trailing arms. Each arm pivots on a rubber bush at its front end, and a coil spring and a shock absorber control each side.',
 h:'When both rear wheels hit a bump, the whole beam swings up on its pivots. When only one wheel rises, the beam twists, acting like a built-in anti-roll bar. The coil springs carry the weight; the shock absorbers stop the bouncing.',
 d:'Torsion beams are cheap, light and take very little space, leaving room for a flat boot floor and the fuel tank. That\'s a big reason small front-drive cars use them. The trade-off is that the two rear wheels aren\'t fully independent, so a bump on one side slightly affects the other. Fully independent multi-link rear suspension rides and handles a little better but costs more and takes more space.',
 c:'Press the bump buttons in the suspension lesson to see one rear wheel rise and the beam twist.',
@@ -404,10 +404,10 @@ k:'Rear clunks over bumps can be worn beam bushes or shock mounts. A car that sa
 q:{q:'What happens when only one rear wheel hits a bump?',o:['The beam twists, resisting body roll','Nothing moves','Both rear wheels lift equally'],e:'The beam joins the two sides. One side rising twists it, and that twisting acts like an anti-roll bar.'}},
 
 {id:'rearWheels',name:'Rear wheels & drum brakes',sys:'chassis',tag:'The rear wheels just roll; their drum brakes help stop the car and hold it when parked.',
-b:'The City is front-wheel drive, so the rear wheels aren\'t driven: they roll freely on bearings. Each has a drum brake: a metal drum that turns with the wheel, with two curved brake shoes inside.',
+b:'This car is front-wheel drive, so the rear wheels aren\'t driven: they roll freely on bearings. Each has a drum brake: a metal drum that turns with the wheel, with two curved brake shoes inside.',
 h:'When you brake, hydraulic pressure pushes a small wheel cylinder that forces the two shoes outward against the inside of the drum. Friction slows the wheel, and springs pull the shoes back when you let go. The parking brake uses a cable to push the same shoes out mechanically.',
 d:'Drums are cheaper and make a simple, strong parking brake, but they shed heat less well than discs. That\'s acceptable at the rear because weight shifts forward under braking and the rear does less of the work. Brake-force distribution limits the rear pressure so the lighter rear wheels don\'t lock first.',
-c:'The City has drum brakes at the rear. In X-ray, the pink shoes expand when you brake in the brake-system lesson.',
+c:'This car has drum brakes at the rear. In X-ray, the pink shoes expand when you brake in the brake-system lesson.',
 k:'A parking brake that needs more and more lever travel means the shoes need adjusting or replacing. Grinding from the rear when braking can mean worn shoes.',
 q:{q:'Why are drum brakes acceptable at the rear?',o:['The rear does less of the braking','Rear wheels spin faster than the front','Drums shed heat better than discs'],e:'Weight shifts forward under braking, so the front brakes do most of the work. The rear brakes need less heat capacity.'}},
 
@@ -415,7 +415,7 @@ q:{q:'Why are drum brakes acceptable at the rear?',o:['The rear does less of the
 b:'The steering wheel turns a shaft, the steering column, that runs through the dashboard and firewall down to the steering rack. An electric motor adds force so turning the wheel takes little effort, especially when parking.',
 h:'A torque sensor in the column measures how hard you\'re twisting the wheel. The power-steering computer then tells the electric motor how much help to add, through a small worm gear. It adds lots of help at parking speeds and less at highway speeds, so the steering feels light in town and steady at speed.',
 d:'Older cars used a hydraulic pump driven by the engine\'s belt, which took power all the time. Electric power steering (EPS) only draws power when you steer, saving fuel, and it makes features like lane-keeping assist possible, because a computer can add steering force. Depending on the car, the motor sits on the column or on the steering rack; in this model it\'s shown on the column. The column is also designed to collapse in a crash to protect the driver.',
-c:'The City has electric power steering, which is why there\'s no steering fluid to check. On a right-hand-drive car like the City, the column comes through the firewall on the right.',
+c:'This car has electric power steering, which is why there\'s no steering fluid to check. On a right-hand-drive car like this one, the column comes through the firewall on the right.',
 k:'If the steering suddenly turns heavy and a power-steering warning light comes on, the assistance has failed. You can still steer, just with much more effort: get it checked. A weak battery can also affect EPS.',
 q:{q:'How does electric power steering know how much help to give?',o:['A torque sensor measures how hard you twist the wheel','It only looks at engine rpm','It always adds the same amount'],e:'The torque sensor in the column reads your effort. Road speed is also used to reduce the help as you go faster.'}},
 
@@ -423,7 +423,7 @@ q:{q:'How does electric power steering know how much help to give?',o:['A torque
 b:'At the bottom of the column, a small gear (the pinion) meshes with a toothed bar (the rack). Turning the pinion slides the rack left or right, and tie rods at each end push and pull the front wheels to steer them.',
 h:'This is rack-and-pinion steering, used on almost all modern cars. The tie rods connect to steering arms on each wheel\'s hub, which pivots around the strut at the top and the ball joint at the bottom. Rubber boots keep dirt out of the rack.',
 d:'In a turn, the inner wheel follows a tighter circle than the outer one, so it has to turn more sharply. The steering arms are angled so this happens automatically (the Ackermann principle). Watch the two front wheels in the steering lesson: the inner one turns further. How many turns of the steering wheel it takes from full left to full right sets how quick the steering feels.',
-c:'The City\'s minimum turning radius is 5.3 metres.',
+c:'This car\'s minimum turning radius is 5.3 metres.',
 k:'Play or a knock in the steering, uneven tyre wear or a car that wanders can mean worn tie-rod ends. A torn rack boot lets in dirt and should be replaced early.',
 q:{q:'Why does the inner front wheel turn more than the outer one in a corner?',o:['It follows a tighter circle','To scrub the tyre on purpose','The rack is slightly bent'],e:'Both wheels turn around the same centre point. The inner wheel is closer to it, so it needs a sharper angle. That\'s the Ackermann principle.'}},
 
@@ -431,7 +431,7 @@ q:{q:'Why does the inner front wheel turn more than the outer one in a corner?',
 b:'Steel brake lines carry fluid from the master cylinder to all four wheels. On the way, the fluid passes through the ABS unit: a block of electric valves with a small pump and its own computer. A speed sensor at each wheel (pink in the model) reports to it.',
 h:'In normal braking, ABS lets the pressure straight through. If a wheel slows much faster than the car, meaning it\'s about to lock and skid, ABS closes that wheel\'s valve, releases a little pressure, then reapplies it, many times a second. You feel it as a rapid pulsing in the pedal. Because the wheels keep turning, you can still steer while braking hard.',
 d:'The same hardware does more. EBD (electronic brake-force distribution) balances pressure between front and rear depending on load. On cars that have them, stability control brakes individual wheels to stop a skid, and traction control brakes a spinning wheel. The wheel speed sensors often feed the speedometer too.',
-c:'The City has ABS. Try the panic stop in the brake-system lesson to watch ABS pulse the pads.',
+c:'This car has ABS. Try the panic stop in the brake-system lesson to watch ABS pulse the pads.',
 k:'An amber ABS light means ABS is off but normal brakes still work; get it checked. A red brake warning light is more serious. In an emergency stop with ABS, press hard, keep pressing and steer: don\'t pump the pedal.',
 q:{q:'What should you do when you feel ABS pulsing in an emergency stop?',o:['Keep pressing hard and steer','Pump the pedal yourself','Lift off the brake'],e:'ABS is already doing the pumping, much faster than you could. Keep firm pressure on the pedal and steer around the hazard.'}},
 
@@ -439,7 +439,7 @@ q:{q:'What should you do when you feel ABS pulsing in an emergency stop?',o:['Ke
 b:'The fuel tank sits under the rear seat, ahead of the rear axle, where it\'s well protected in a crash. Inside is an electric pump module with a filter and a fuel-level sender, and a filler pipe runs up to the fuel cap.',
 h:'The pump pushes fuel through a steel line along the underside of the car to the engine\'s fuel rail. A float on an arm (yellow in X-ray) moves a variable resistor to drive the fuel gauge. Fuel vapour isn\'t vented to the air: it\'s caught in a charcoal canister (the EVAP system) and burned in the engine later.',
 d:'The pump is cooled and lubricated by the fuel around it, one reason regularly running close to empty isn\'t kind to it. Fuel gauges often read non-linearly, staying near full for a while and dropping faster near empty, and the low-fuel light normally leaves a few litres in reserve.',
-c:'The City\'s tank holds 40 litres. The tank, filler and canister positions in this model are approximate.',
+c:'This car\'s tank holds 40 litres. The tank, filler and canister positions in this model are approximate.',
 k:'A loose or damaged fuel cap can trigger a check-engine light, because the EVAP system detects a vapour leak. A whining pump, or sputtering under load, can mean a weak pump or a clogged filter.',
 q:{q:'Why can a loose fuel cap turn on the check-engine light?',o:['The EVAP system detects a vapour leak','The engine runs out of fuel','The pump overheats immediately'],e:'The EVAP system checks itself for leaks. An open or poorly sealed cap looks like a leak, so the ECU sets a fault code.'}},
 
@@ -454,7 +454,7 @@ q:{q:'Why might water drip from the tailpipe on a cold morning?',o:['Burning fue
 b:'The instrument cluster behind the steering wheel shows road speed, engine rpm, fuel level and gear, plus warning lights that come on when something needs attention.',
 h:'It\'s a small computer that receives its information over the car\'s data network from the engine computer, ABS, airbag unit and others, and drives the dials and lights. When you switch on the ignition, most warning lights come on for a few seconds as a self-test ("bulb check"), then go out once each system reports that it\'s healthy.',
 d:'Colour tells you how urgent a light is: red means stop or act now, amber means get it checked soon, and green or blue are just information (lights on, indicators). A light that stays on after the bulb check, or comes on while driving, is a system reporting a fault.',
-c:'Open the "Reading the dashboard" lesson to try every warning light, with what it means and what to do. Exact symbols vary slightly between cars; the owner\'s manual has the full list for the City.',
+c:'Open the "Reading the dashboard" lesson to try every warning light, with what it means and what to do. Exact symbols vary slightly between cars; the owner\'s manual has the full list for this car.',
 k:'Never ignore a red light. If a warning light doesn\'t come on at all during the bulb check, the bulb or its circuit may have failed, so you\'d miss a real warning.',
 q:{q:'What does an amber warning light usually mean?',o:['Get it checked soon','Stop immediately','Everything is fine'],e:'Amber means a fault that needs attention soon but isn\'t an immediate danger. Red means stop or act now.'}},
 
@@ -486,22 +486,22 @@ q:{q:'Why shouldn\'t you run wipers on a dry, dusty windscreen?',o:['The dust ca
 b:'A modern car has many small computers: the engine ECU, ABS, airbag unit, power steering, instrument cluster and a body control unit that runs the lights, locks and wipers. Instead of a separate wire for every message, they share a two-wire data network called CAN (controller area network).',
 h:'Each computer broadcasts short messages, such as engine speed, road speed or "brake pressed", hundreds of times a second, and any unit that needs that information listens. That\'s how the speedometer gets road speed from the ABS wheel sensors, and how the engine computer knows the AC has been switched on.',
 d:'The two wires are twisted together and carry mirror-image signals, which makes the network very resistant to electrical noise. Messages have priorities, so a safety-critical message always wins. The diagnostic port under the dashboard connects to this network, which is how a scanner can talk to every computer in the car.',
-c:'Like most cars of its era, the City uses CAN. Honda calls its body control unit the MICU on many models. Cyan dots show messages travelling between the units in the lights lesson.',
+c:'Like most cars of its era, this car uses CAN. Some makers call the body control unit the MICU. Cyan dots show messages travelling between the units in the lights lesson.',
 k:'Network faults are rare but can make several unrelated warning lights come on at once. Badly installed aftermarket electronics spliced into the wrong wires are a common cause, so have accessories fitted properly.',
 q:{q:'How does the speedometer usually get the road speed in a modern car?',o:['As a message on the data network, from the wheel speed sensors','From a cable spinning in the dashboard','From the fuel gauge'],e:'Wheel speed sensors feed the ABS unit, which broadcasts road speed on the CAN network for the cluster and other units to use.'}},
 
 {id:'pedals',name:'Pedals',sys:'chassis',carOnly:true,tag:'Your feet\'s connection to the car: brake and accelerator.',
-b:'The CVT City has two pedals: the accelerator on the right and the brake to its left. There\'s no clutch pedal, because the torque converter does that job.',
+b:'This CVT car has two pedals: the accelerator on the right and the brake to its left. There\'s no clutch pedal, because the torque converter does that job.',
 h:'The brake pedal pushes a rod through the firewall into the brake booster and master cylinder. The accelerator tells the engine how much air to let in; on many modern cars it\'s a sensor rather than a cable, and the engine computer moves the throttle. A switch on the brake pedal turns on the brake lights.',
 d:'Pedal feel tells you a lot. A brake pedal that sinks slowly, feels spongy or travels further than usual means something is wrong in the hydraulics. Many modern cars also have brake override: press both pedals together and the engine computer cuts the power.',
 c:'In the brake-system lesson, the pedal moves as you brake. In Drive mode, the accelerator moves with the throttle.',
 k:'Keep the footwell clear: a loose mat or bottle can jam under a pedal. Use your right foot for both pedals in an automatic.',
-q:{q:'Why does the CVT City have no clutch pedal?',o:['The torque converter does that job automatically','The engine never needs disconnecting','The brake pedal works as the clutch'],e:'The torque converter lets the engine keep turning while the car is stopped, so no clutch pedal is needed.'}},
+q:{q:'Why does this CVT car have no clutch pedal?',o:['The torque converter does that job automatically','The engine never needs disconnecting','The brake pedal works as the clutch'],e:'The torque converter lets the engine keep turning while the car is stopped, so no clutch pedal is needed.'}},
 
 {id:'bodyStructure',name:'Body structure & crumple zones',sys:'safety',carOnly:true,tag:'A strong cage for the people, with soft ends that absorb a crash.',
 b:'The car\'s body is designed in zones. The front and rear (yellow) are crumple zones, built to fold in a controlled way. The middle (red) is a stiff safety cage around the passengers, made from high-strength steel.',
 h:'In a crash, the car has to lose all its speed. If the whole car were rigid, that would happen almost instantly and the forces on the people inside would be huge. Crumple zones stretch the stop over a longer time and distance by folding, absorbing the energy, while the cage keeps its shape so there\'s room for the occupants and the doors can still open.',
-d:'Front rails are designed with folds and weak points so they collapse like a concertina, not by bending sideways. Pillars, sills and roof rails use the strongest steels. Honda calls its frontal-crash structure ACE (Advanced Compatibility Engineering): it spreads crash forces across more of the front so they\'re absorbed better, including in collisions with larger or smaller vehicles.',
+d:'Front rails are designed with folds and weak points so they collapse like a concertina, not by bending sideways. Pillars, sills and roof rails use the strongest steels. This car\'s maker calls its frontal-crash structure ACE (Advanced Compatibility Engineering): it spreads crash forces across more of the front so they\'re absorbed better, including in collisions with larger or smaller vehicles.',
 c:'Watch the yellow front crumple zone fold in the slow-motion crash test in the safety lesson.',
 k:'After any crash, have the structure inspected properly: a car can look fine but have a bent rail. Rust in sills and floor weakens the cage, so deal with it early.',
 q:{q:'Why is it good that the front of the car crumples?',o:['It spreads the stop over more time, reducing the force on the occupants','It makes the car cheaper to repair','It stops the engine from overheating'],e:'The same speed lost over a longer time and distance means much lower forces on the people inside.'}},
@@ -510,7 +510,7 @@ q:{q:'Why is it good that the front of the car crumples?',o:['It spreads the sto
 b:'Airbags are fabric bags folded inside the steering wheel and the dashboard. In a serious crash they inflate in a fraction of a second, so your head and chest hit a cushion instead of the wheel or dashboard. They\'re called a supplemental restraint system (SRS) because they work together with the seatbelts, not instead of them.',
 h:'Crash sensors at the front of the car and in the SRS control unit (green, under the centre console) measure deceleration. If the unit decides the crash is serious enough, it fires a small pyrotechnic charge that produces gas, mostly nitrogen, inflating the bag in roughly 30 milliseconds. The bag then vents through small holes, so it cushions you rather than bouncing you back.',
 d:'Timing is everything: the bag must be fully inflated before the occupant moves forward into it, and the belt pretensioners fire even earlier. The unit stores enough energy to fire even if the battery is disconnected in the crash. Many cars also have side airbags in the seats and curtain airbags along the roof line.',
-c:'The City has front airbags for the driver and front passenger; some versions add side and curtain airbags. Watch them inflate in the slow-motion crash test.',
+c:'This car has front airbags for the driver and front passenger; some versions add side and curtain airbags. Watch them inflate in the slow-motion crash test.',
 k:'An SRS warning light that stays on means the airbags may not deploy: get it fixed promptly. Never put a rear-facing child seat in front of an active passenger airbag. Sit back from the wheel (at least about 25 cm) and keep nothing on the airbag cover.',
 q:{q:'Why are airbags called a "supplemental" restraint system?',o:['They work together with seatbelts, not instead of them','They are optional extras','They only work at night'],e:'Airbags are designed assuming you\'re wearing a seatbelt. Without one, you can be thrown into the bag out of position, which is dangerous.'}},
 
@@ -576,9 +576,9 @@ coast:[{v:80,thr:0,auto:{to:15,rate:3}},'<b>Lift off.</b> The ECU cuts fuel whil
 stop:[{v:0,thr:0},'<b>Stopped in D, foot on the brake.</b> The engine idles and the orange impeller spins, but the turbine and everything after it stay still. The converter is slipping completely, which is why the car creeps forward when you release the brake.']};
 const LESSONS=[
 {id:'l1',m:0,t:'How a car moves',scene:{focus:['engineBlock','cylinderHead','valveCover','transmission','driveshafts','wheels'],labels:1,run:1,speed:30},
-body:`<p class="tag">Every car does one basic job: it turns the energy stored in fuel into motion. In the City that happens in a chain of five links.</p>
+body:`<p class="tag">Every car does one basic job: it turns the energy stored in fuel into motion. In the car this course uses as its example, a 1.5-litre petrol saloon with a CVT automatic, that happens in a chain of five links.</p>
 <div class="steps">
-${step(1,'Fuel tank','Petrol stores chemical energy. The City\'s tank holds 40 litres, at the back of the car.','#ffb347')}
+${step(1,'Fuel tank','Petrol stores chemical energy. This car\'s tank holds 40 litres, at the back of the car.','#ffb347')}
 ${step(2,'Engine','Burns tiny amounts of fuel with air, thousands of times a minute. Each burn pushes a piston, and the pistons spin a crankshaft.','#c9ced6')}
 ${step(3,'CVT transmission','Converts the engine\'s fast spin into the right wheel speed, from pulling away to highway cruising.','#7bd66b')}
 ${step(4,'Driveshafts','Carry that spin to the two front wheels.','#7bd66b')}
@@ -587,7 +587,7 @@ ${step(5,'Tyres','Push against the road, and the car moves.','#ff7aa8')}
 <p>Everything else under the bonnet exists to keep that chain working: air and fuel to feed the engine, a spark to light it, coolant and oil to stop it overheating or seizing, an exhaust to clear it out, and electrics to start it and run the computer that coordinates it all. You'll meet each of them.</p>
 <div class="try"><b>Try it:</b> drag to rotate the model, scroll or pinch to zoom, right-drag (two fingers on touch) to pan. Click any part to learn about it. The highlighted parts are the five links above.</div>`},
 {id:'l2',m:0,t:'Opening the bonnet: a map',scene:{labels:1,cam:'reset'},
-body:`<p class="tag">Stand in front of the City with the bonnet up. Here's how to read what you see.</p>
+body:`<p class="tag">Stand in front of the car with the bonnet up. Here's how to read what you see.</p>
 <div class="steps">
 ${step('F','Front: radiator and fans','Right behind the grille, where they get the most air.','#3fd1c7')}
 ${step('B','Back: the firewall','A steel wall between the engine bay and the cabin. The brake booster is mounted on it, in line with the brake pedal.','#ff7aa8')}
@@ -595,7 +595,7 @@ ${step('M','Middle: engine + CVT','The engine sits sideways ("transverse") with 
 ${step('S','Sides: strut towers','The round domes on each side are the tops of the front suspension.','#ff7aa8')}
 </div>
 <p>Some caps are meant for you: the oil filler, the dipstick, the coolant bottle, the brake fluid and the washer fluid. In this model, <b>yellow marks what you can check yourself</b>. Most other things are best left to a mechanic.</p>
-<p class="note">The model is a simplified layout of the City's 1.5 i-VTEC engine bay. Shapes are stylised and positions are approximate so that every part is easy to see and click.</p>`},
+<p class="note">The model is a simplified layout of this car's 1.5 i-VTEC engine bay. Shapes are stylised and positions are approximate so that every part is easy to see and click.</p>`},
 {id:'l3',m:1,t:'The big idea: suck, squeeze, bang, blow',scene:{xray:1,run:1,speed:16,cam:'engine',focus:['engineBlock','cylinderHead','valveCover','pistons','crankshaft','valves','camshaft','ignitionCoils','timingChain','oilPan']},
 body:`<p class="tag">An engine is an air pump that sets fire to what it pumps. Each of the four cylinders repeats four steps, over and over.</p>
 <div class="steps">
@@ -611,7 +611,7 @@ body:`<p class="tag">Step through the cycle half a crankshaft turn at a time. Ea
 <p>Keep an eye on the panel at the top left of the 3D view: it shows which stroke each cylinder is on.</p>
 <h4>Why four cylinders?</h4>
 <p>Only one stroke in four makes power. With four cylinders staggered in the firing order 1-3-4-2, some cylinder is always on its power stroke, so the crankshaft gets a push every half-turn. That's what makes the engine smooth.</p>
-<h4>The City in numbers</h4>
+<h4>This engine in numbers</h4>
 <p>Each cylinder sweeps about 374 cc. At 3,000 rpm, each cylinder completes 1,500 cycles a minute. Across all four, that's 100 combustions every second. At its 6,600 rpm power peak, the engine makes 119 PS (about 118 bhp); its maximum pulling force, 145 Nm of torque, arrives at 4,600 rpm.</p>`},
 {id:'st',m:1,t:'Starting the engine',scene:{xray:1,run:0,cam:'starter',quiet:1,flows:'electric',focus:['starter','battery','crankshaft','torqueConverter','crankSensor','camSensor','ignitionCoils','fuelRail','pistons','engineBlock','cylinderHead','valveCover','transmission']},parts:['starter','battery','crankSensor','camSensor'],extra:'start',
 body:`<p class="tag">Everything that happens in the couple of seconds after you press START.</p>
@@ -628,7 +628,7 @@ body:`<p class="tag">The "bottom end" is the heavy, rotating core.</p>
 <p>Open each part below and work your way down through its levels, from basics to deep dive.</p>`},
 {id:'l6',m:1,t:'Top end: head, valves, camshaft, i-VTEC',scene:{xray:1,run:1,speed:14,cam:'head',focus:['cylinderHead','valves','camshaft','valveCover','timingChain']},parts:['cylinderHead','valves','camshaft','valveCover','timingChain'],
 body:`<p class="tag">The "top end" controls how the engine breathes.</p>
-<p>Air can only enter and leave a cylinder when its valves allow it, and the camshaft decides exactly when, driven by the timing chain from the crankshaft. Honda's famous i-VTEC system lives up here, giving the engine a gentle profile for economy and an aggressive one for power.</p>
+<p>Air can only enter and leave a cylinder when its valves allow it, and the camshaft decides exactly when, driven by the timing chain from the crankshaft. The famous i-VTEC system lives up here, giving the engine a gentle profile for economy and an aggressive one for power.</p>
 <p>In the X-ray view, watch the blue intake valves and orange exhaust valves take turns to open.</p>`},
 {id:'l7',m:2,t:'Breathing in: the air intake',scene:{sys:'air',run:1,speed:22,flows:'air'},parts:['airBox','throttleBody','intakeManifold'],
 body:`<p class="tag">Follow the air: snorkel → air filter → throttle body → intake manifold → intake valves.</p>
@@ -660,7 +660,7 @@ ${step(1,'Crankshaft & flexplate','The back end of the crankshaft carries a thin
 ${step(2,'Torque converter','Bolted to the flexplate. Its impeller spins with the engine and drives the turbine through oil, not metal.','#ffc94a')}
 ${step(3,'Input shaft','The turbine turns the CVT\'s input shaft, which carries the primary pulley.','#ff8a3d')}
 </div>
-<p>A manual car does this with a clutch pedal. The City's CVT does it automatically, which is why you can stop in D without stalling, and why the car creeps when you lift off the brake.</p>
+<p>A manual car does this with a clutch pedal. This car's CVT does it automatically, which is why you can stop in D without stalling, and why the car creeps when you lift off the brake.</p>
 <div class="try"><b>Look closely:</b> X-ray is on, and the car is stopped in D with the engine running. The orange impeller spins with the engine while the yellow turbine and everything after it stay still. Press <b>Drive</b> in the toolbar, then "Accelerate to 100", to see the turbine catch up.</div>`},
 {id:'sn',m:2,t:'Sensors: how the ECU sees',scene:{sys:'sensors',run:1,speed:22,labels:1},parts:['crankSensor','camSensor','mapSensor','o2Sensors','knockSensor','ectSensor','ecu'],extra:'ecu',
 body:`<p class="tag">The ECU never sees the engine. It only knows what a handful of sensors tell it, many times a second.</p>
@@ -700,19 +700,19 @@ ${step(8,'Wheels','Turn the force into motion on the road.','#ff7aa8')}
 {t:'3 · Computer control',h:`<p>Two computers share the job: the engine ECU and the transmission control unit. They constantly exchange pedal position, engine speed, road speed and load, and each adjusts to the other.</p>
 <div class="steps">
 ${step('a','Light throttle','Aim for a low engine speed (around 1,500 to 2,000 rpm) and raise the ratio quickly. Best fuel economy.','#4da3ff')}
-${step('b','Heavy throttle','Let the engine jump toward peak power and hold it there while the ratio changes. Fastest acceleration, with the "rubber band" feel. Honda\'s CVTs of this era also imitate stepped gear changes under hard acceleration so it feels more natural.','#ff8a1e')}
+${step('b','Heavy throttle','Let the engine jump toward peak power and hold it there while the ratio changes. Fastest acceleration, with the "rubber band" feel. This car\'s CVT also imitates stepped gear changes under hard acceleration so it feels more natural.','#ff8a1e')}
 ${step('c','Lock-up','As soon as it\'s smooth to do so, the converter\'s lock-up clutch engages so no energy is wasted as slip.','#ffc94a')}
 ${step('d','Lifting off','The ECU cuts fuel while the wheels turn the engine (engine braking). The paddles or S mode hold lower ratios for stronger engine braking downhill.','#8a9099')}
 ${step('e','Belt clamping','Oil pressure on the pulleys is set from engine torque: just enough to stop the belt slipping.','#c9ced6')}
 </div>
-<p class="note">The drive simulator uses simplified rules and illustrative numbers to show these behaviours. It isn't the City's actual calibration.</p>`}]},
+<p class="note">The drive simulator uses simplified rules and illustrative numbers to show these behaviours. It isn't this car's actual calibration.</p>`}]},
 {id:'l15',m:3,t:'Driveshafts, wheels and suspension',scene:{focus:['driveshafts','wheels','strut','transmission'],labels:1},parts:['driveshafts','wheels','strut'],
 body:`<p class="tag">The last links in the chain.</p>
 <p>Power leaves the CVT through two driveshafts with flexible joints at each end, so the wheels can steer and ride over bumps while still being driven. The struts hold the car up and keep the tyres pressed onto the road.</p>`},
 {id:'l16',m:3,t:'Stopping and steering',scene:{focus:['brakeBooster','wheels'],labels:1},parts:['brakeBooster','wheels'],
 body:`<p class="tag">Brakes turn motion into heat; steering points the front wheels.</p>
 <p>Your foot pushes the pedal, the booster multiplies the force, the master cylinder turns it into fluid pressure, and the calipers clamp the discs. ABS steps in if a wheel is about to lock.</p>
-<p>Steering on the City is electric (EPS): an electric motor assists you, so there's no power-steering pump, belt or fluid in the engine bay. One less thing to check.</p>`},
+<p>Steering on this car is electric (EPS): an electric motor assists you, so there's no power-steering pump, belt or fluid in the engine bay. One less thing to check.</p>`},
 {id:'l17',m:3,t:'Extras: AC and washers',scene:{sys:'comfort',run:1,speed:30},parts:['acCompressor','washerTank'],
 body:`<p class="tag">Not needed to drive, but very much needed in hot-weather traffic.</p>
 <p>The AC compressor rides on the same belt as the alternator and moves heat from the cabin out through the condenser at the front. The washer tank is simple, but it's one of the fluids you're expected to keep topped up.</p>`},
@@ -724,7 +724,7 @@ ${step('C','Middle: cabin','Steering wheel and pedals up front, seats behind. Un
 ${step('T','Under the rear seat: fuel tank','The tank sits ahead of the rear axle, where a crash is least likely to reach it.','#ffb347')}
 ${step('B','Back: rear axle and boot','The torsion-beam rear suspension, drum brakes and the exhaust silencer, under the 510-litre boot.','#ff7aa8')}
 </div>
-<p>The City is 4,440 mm long and 1,695 mm wide, with 2,600 mm between the front and rear wheels (the wheelbase). Everything that makes it go sits at the front; the rear wheels aren't driven and just roll.</p>
+<p>This car is 4,440 mm long and 1,695 mm wide, with 2,600 mm between the front and rear wheels (the wheelbase). Everything that makes it go sits at the front; the rear wheels aren't driven and just roll.</p>
 <p class="note">The body is see-through in this view. Use <b>Whole car</b> in the toolbar any time to switch between this view and the close-up engine bay. Wheels are to scale; engine-bay parts are drawn larger so they're easy to click.</p>`},
 {id:'c2',m:4,t:'Steering: from your hands to the wheels',scene:{car:1,cam:'steering',focus:['steeringColumn','steeringRack','wheels','frontSuspension','strut'],labels:1},parts:['steeringColumn','steeringRack'],extra:'steer',
 body:`<p class="tag">A full turn of the steering wheel moves the front wheels only a little: steering is a gearbox too.</p>

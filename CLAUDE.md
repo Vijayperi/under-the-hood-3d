@@ -1,7 +1,7 @@
-# Under the bonnet — project brief
+# Under the hood — project brief
 
 ## What it is
-"Under the bonnet": a static, single-page, interactive 3D course on how a car works, using a 2017 Honda City 1.5 i-VTEC CVT (petrol) as the example car. It's for public hosting (GitHub Pages / Netlify). There's no back end and no build step. It has 39 lessons in 7 modules and 63 clickable 3D parts. Each part has five depth levels (basics, how it works, deep dive, on the City, care) and a quiz question.
+"Under the hood": a static, single-page, interactive 3D course on how a car works, using a 2017 Honda City 1.5 i-VTEC CVT (petrol) as the example car. The UI never names Honda or the City: it calls it "this car" and describes it as a 1.5-litre petrol saloon with a CVT automatic. Honda technical terms (i-VTEC, VTEC, L-series, PCM, MICU, ACE, Type 2) are kept. It's hosted on GitHub Pages at https://vijayperi.github.io/under-the-hood-3d/ (repo Vijayperi/under-the-hood-3d, pushed from `main`). There's no back end and no build step. It has 39 lessons in 7 modules and 63 clickable 3D parts. Each part has five depth levels (basics, how it works, deep dive, this car, care) and a quiz question.
 
 ## Files
 Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
@@ -34,11 +34,11 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
 - carOnly parts appear only in whole-car mode (`state.car`).
 
 ## Content rules
-- Plain, friendly English, for a general audience ("the City", not "your City").
+- Plain, friendly English, for a general audience ("this car", not "your car"; never "Honda" or "the City"). Lesson text keeps British English ("bonnet", "boot", "tyres"); only the site name uses "hood".
 - Never invent specs. The figures used so far:
   - engine: 1,497 cc SOHC i-VTEC, 16 valves; bore 73 mm, stroke 89.4 mm; compression 10.3:1; 119 PS @ 6,600 rpm; 145 Nm @ 4,600 rpm
   - drivetrain and chassis: CVT with paddle shifters; electric power steering; MacPherson front, torsion-beam rear; ventilated front discs, rear drums
-  - capacities: 40 L tank; ~3.6 L oil; ~4 L coolant (Honda Type 2, blue)
+  - capacities: 40 L tank; ~3.6 L oil; ~4 L coolant (Type 2, blue)
   - dimensions: wheelbase 2,600 mm, length 4,440 mm, width 1,695 mm; 510 L boot; turning radius 5.3 m
 - Hedge anything unverified. Mark simulated numbers as illustrative. Point maintenance intervals and grades to the owner's manual.
 - In single-quoted JS strings, escape apostrophes as `\'`. A doubled `\\'` has caused syntax errors before.
