@@ -4,8 +4,8 @@
 "Under the hood": a static, single-page, interactive 3D course on how a car works, using a 2017 Honda City 1.5 i-VTEC CVT (petrol) as the example car. The UI never names Honda or the City: it calls it "this car" and describes it as a 1.5-litre petrol saloon with a CVT automatic. Honda technical terms (i-VTEC, VTEC, L-series, PCM, MICU, ACE, Type 2) are kept. It's hosted on GitHub Pages at https://vijayperi.github.io/under-the-hood-3d/ (repo Vijayperi/under-the-hood-3d, pushed from `main`). There's no back end and no build step. It has 39 lessons in 7 modules and 63 clickable 3D parts. Each part has five depth levels (basics, how it works, deep dive, this car, care) and a quiz question.
 
 ## Files
-Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
-- `index.html`: page shell. The global CSS is in `<head>`; per-section `<style>` blocks sit before each section's HTML. Toolbar, drive-simulator panel, help overlay and zoom buttons are all here. It loads three.js r147 UMD from jsdelivr (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/environments/RoomEnvironment.js`), then `js/content.js`, `js/scene.js` and `js/app.js` as classic scripts. Top-level `const`/functions are shared globals across the three files; there are no modules.
+Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`, three.js in `vendor/three/`. (`under-the-bonnet-site.zip` is an older packaged copy of the site; it is not kept in sync.)
+- `index.html`: page shell. The global CSS is in `<head>`; per-section `<style>` blocks sit before each section's HTML. Toolbar, drive-simulator panel, help overlay and zoom buttons are all here. It loads three.js r147 UMD from `vendor/three/` (`three.min.js`, `OrbitControls.js`, `RoomEnvironment.js`, byte-identical copies of the npm 0.147.0 files, with three's MIT `LICENSE`), then `js/content.js`, `js/scene.js` and `js/app.js` as classic scripts. Top-level `const`/functions are shared globals across the three files; there are no modules.
 - `js/content.js`: all course content and data, no logic. Contents:
   - `SYS` (systems with colours) and `SYS2FLOW`
   - `PARTS[]` with fields `{id,name,sys,tag,b,h,d,c,k,g:{w,m,f,s},q:{q,o[],e},internal?,carOnly?}`. `b`, `h` and `d` (Basics, How it works, Deep dive) are arrays of 2–4 paragraphs; `c` and `k` are single strings (the renderer accepts either). `g` is the "At a glance" box: where it sits, made of, what goes wrong, warning signs. Where the 3D model's placement differs from the real car, `g.w` says "in this model". The correct quiz answer is always `o[0]`; the UI shuffles the options.
@@ -15,7 +15,7 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
   - `MODS`, `WARN` (16 warning lights with 24×24 SVG path strings, shared by the 2D dashboard and the 3D cluster canvas), `TREES` (7 troubleshooting decision trees), `USED` (used-car checklist), `MYTHS`, `CHECKS`, `SYMPT`, `FINAL`
   - helpers `$` and `step()`
 - `js/scene.js`: `build3D()` builds the whole model from primitives. Helpers: `std, mesh, box, rbox, rtop, cyl, tube, loop/hull (belts), gearG`. `xs(obj)` marks a shell that ghosts in X-ray; `inn(obj)` marks internals visible only in X-ray. `addPart(id, meshes)` registers a part. Part centre and radius overrides are set near the end. `buildFlows()` makes the instanced particle flows (air, fuel, exhaust, coolant, oil, electric, brake, cabin, data) along the global path arrays `BRAKE_PATHS, FUEL_LINE, EXH_PATH, CAN_PATH, CABIN_PATHS`. `build3D` returns refs to every animated object.
-- `js/app.js`: state, progress (localStorage key `cityEngineCourse.v1`; the help overlay's "seen" flag is `cityCourse.help`; `cityCourse.layout` keeps the panel layout and the labels toggle), `applyVisual()` (focus dimming, X-ray ghosting, carOnly visibility, hover and selection highlight), camera (`flyTo`, `frame`, `frameSet`, `CAMS` presets), labels, and the course nav and lesson/part panels. Simulation:
+- `js/app.js`: (when adding a new animation, add its "still moving" condition to `sceneBusy()`, or it will only update at 2 fps when the scene is otherwise idle.) State, progress (localStorage key `cityEngineCourse.v1`; the help overlay's "seen" flag is `cityCourse.help`; `cityCourse.layout` keeps the panel layout and the labels toggle), `applyVisual()` (focus dimming, X-ray ghosting, carOnly visibility, hover and selection highlight), camera (`flyTo`, `frame`, `frameSet`, `CAMS` presets), labels, and the course nav and lesson/part panels. Simulation:
   - engine: crank angle, pistons, valves, sparks, injector sprays
   - drive simulator: `driveState()` with ratio 2.5–0.41, final drive 4.6 and visual slow-motion `SLOW=1/40`, all illustrative
   - start sequence and warm-up/thermostat
@@ -46,11 +46,11 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
 
 ## How to test
 1. Run `node --check js/*.js` after every edit.
-2. For visual checks, run headless Chrome with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=4000 --screenshot`) against a copy of `index.html` whose CDN script URLs point at a local `npm pack three@0.147.0`. Inject a small script that clicks `[data-lesson=ID]` to reach a given lesson. An occasional blank 3D frame is a headless quirk; re-run before debugging.
+2. For visual checks, run headless Chrome with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=4000 --screenshot`) against `index.html` (three.js is already local in `vendor/three/`). Inject a small script that clicks `[data-lesson=ID]` to reach a given lesson. An occasional blank 3D frame is a headless quirk; re-run before debugging.
 3. Check the console for "Uncaught" errors.
 
 ## Known gaps and next ideas (ask me before big changes)
 - Add social preview meta (Open Graph / Twitter card image and text).
-- Performance on low-end phones (shadow map size, pixel ratio, particle counts).
+- Performance: frames are drawn only while something moves (`sceneBusy()`, camera change, or for 1 s after any input; 2 fps otherwise), and `QUALITY` tiers step pixel ratio and shadows down if the frame rate stays under ~40 fps. Particle counts are untouched; check on a real low-end phone.
 - `content.js` is about 240 KB; consider splitting it by module.
 - Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.

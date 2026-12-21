@@ -427,7 +427,7 @@ function initInteraction(){
     last=null;
   };
 }
-function resize(){if(!three)return;const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix()}
+function resize(){if(!three)return;const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;setPixelRatio(w,h);three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix();needDraw()}
 
 /* ---------------- Start sequence, warm-up, flows, ECU ---------------- */
 const CAPS=[[0,'Key to START: the solenoid pushes the starter pinion into the flywheel ring gear.'],[0.5,'The starter cranks the engine. Crank and cam sensors tell the ECU where each piston is.'],[1.9,'Injectors spray, plugs spark: the engine fires and runs on its own.'],[2.7,'Pinion springs back. Idle settles and the alternator takes over charging.']];
@@ -563,12 +563,37 @@ function drawCluster(now){const T=three,c=T.clusterCv.getContext('2d'),W=512,H=2
     if(w.txt){c.fillStyle=col;c.font=`800 ${w.txt.length>1?6.2:8}px Barlow,sans-serif`;c.textAlign='center';c.fillText(w.txt,12,w.txt.length>1?14.8:15.5)}c.setTransform(1,0,0,1,0,0)});
   c.fillStyle='#e9edf1';c.font='800 18px Barlow,sans-serif';c.textAlign='center';c.fillText(sim.drive.on?'D':'P',256,188);T.clusterTx.needsUpdate=true}
 
+/* ---------------- Performance: quality tiers and drawing only when needed ----------------
+   Tier 0 is full quality. Weak devices (touch, few CPU cores) start at tier 1. While things move, the
+   frame rate is sampled; if it stays under ~40 fps the tier steps down (it never steps back up in a visit).
+   Render size is also capped at about 3.5 million pixels, so a big full-screen window doesn't overload the GPU. */
+const QUALITY=[{pr:1.5,shadow:2048},{pr:1.25,shadow:1024},{pr:1,shadow:1024},{pr:0.85,shadow:0}];
+const perf={tier:(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4)?1:0,n:0,sum:0,hold:0,lastDraw:0,kick:0,camP:null,camT:null};
+function setPixelRatio(w,h){const q=QUALITY[perf.tier],pr=Math.min(devicePixelRatio||1,q.pr,Math.sqrt(3.5e6/Math.max(1,w*h)));if(three.renderer.getPixelRatio()!==pr)three.renderer.setPixelRatio(pr)}
+function applyQuality(){const T=three,q=QUALITY[perf.tier],sun=T.sun;
+  if(!q.shadow){if(sun.castShadow){sun.castShadow=false;T.renderer.shadowMap.enabled=false}}
+  else if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  resize()}
+function perfSample(now,dt){if(document.visibilityState!=='visible'||dt>0.2||now<perf.hold||perf.tier>=QUALITY.length-1)return;
+  perf.sum+=dt;if(++perf.n<90)return;const avg=perf.sum/perf.n;perf.n=0;perf.sum=0;
+  if(avg>1/40){perf.tier++;perf.hold=now+3000;applyQuality()}}
+/* Ask for a redraw for the next second (any click, key, drag or resize calls this). */
+function needDraw(ms=1000){perf.kick=Math.max(perf.kick,performance.now()+ms)}
+['pointerdown','pointermove','wheel','keydown','input','click'].forEach(ev=>window.addEventListener(ev,()=>needDraw(),{passive:true,capture:true}));
+/* Is anything animating? If not, and the camera is still, the frame is skipped (with a 2 fps safety redraw). */
+function sceneBusy(){const d=sim.drive;return !!(tween||orb.spin||orb.id!==null||sim.running||sim.start||sim.step||d.on||sim.bump||state.flows||state.wlFlash||
+  Math.abs(sim.steer-sim.steerT)>1e-3||sim.brake>0.01||cab.wipe>0||cab.wA>0||cab.ind!=='off'||(cab.crash&&!cab.crash.done))}
+function camMoved(){const T=three,p=T.camera.position,t=T.controls.target;
+  if(perf.camP&&perf.camP.distanceToSquared(p)<1e-10&&perf.camT.distanceToSquared(t)<1e-10)return false;
+  perf.camP=p.clone();perf.camT=t.clone();return true}
+
 /* ---------------- Boot ---------------- */
 renderSysChips();updateProgress();
 three=build3D();
 if(three){
   upV=new THREE.Vector3(0,1,0);tmpV=new THREE.Vector3();colA=new THREE.Color();colB=new THREE.Color();
   $('#load').style.display='none';
+  perf.hold=performance.now()+4000;applyQuality();
   const ro=new ResizeObserver(resize);ro.observe($('#view'));resize();
   const hover=initInteraction();
   setSpeed(22);updateEngine();
@@ -584,7 +609,10 @@ if(three){
     else if(sim.step){const k=Math.min(1,(now-sim.step.t0)/sim.step.dur);sim.theta=sim.step.from+(sim.step.to-sim.step.from)*ease(k);if(k>=1)sim.step=null}
     else if(sim.running)sim.theta+=sim.speed*2*Math.PI*dt;
     if(sim.running)for(const g of three.fanBlades)g.rotation.z+=dt*(5+sim.speed*3);
-    tickMisc(now,dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD()};
+    tickMisc(now,dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();
+    const moving=sceneBusy()|camMoved();
+    if(moving||now<perf.kick||now-perf.lastDraw>500){three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD();
+      if(moving&&now-perf.lastDraw<200)perfSample(now,(now-perf.lastDraw)/1000);perf.lastDraw=now}};
   requestAnimationFrame(tick);
 }
 /* ---------------- Stage 4 helpers ---------------- */
