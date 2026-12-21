@@ -15,7 +15,7 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
   - `MODS`, `WARN` (16 warning lights with 24×24 SVG path strings, shared by the 2D dashboard and the 3D cluster canvas), `TREES` (7 troubleshooting decision trees), `USED` (used-car checklist), `MYTHS`, `CHECKS`, `SYMPT`, `FINAL`
   - helpers `$` and `step()`
 - `js/scene.js`: `build3D()` builds the whole model from primitives. Helpers: `std, mesh, box, rbox, rtop, cyl, tube, loop/hull (belts), gearG`. `xs(obj)` marks a shell that ghosts in X-ray; `inn(obj)` marks internals visible only in X-ray. `addPart(id, meshes)` registers a part. Part centre and radius overrides are set near the end. `buildFlows()` makes the instanced particle flows (air, fuel, exhaust, coolant, oil, electric, brake, cabin, data) along the global path arrays `BRAKE_PATHS, FUEL_LINE, EXH_PATH, CAN_PATH, CABIN_PATHS`. `build3D` returns refs to every animated object.
-- `js/app.js`: state, progress (localStorage key `cityEngineCourse.v1`; the help overlay's "seen" flag is `cityCourse.help`), `applyVisual()` (focus dimming, X-ray ghosting, carOnly visibility, hover and selection highlight), camera (`flyTo`, `frame`, `frameSet`, `CAMS` presets), labels, and the course nav and lesson/part panels. Simulation:
+- `js/app.js`: state, progress (localStorage key `cityEngineCourse.v1`; the help overlay's "seen" flag is `cityCourse.help`; `cityCourse.layout` keeps the panel layout and the labels toggle), `applyVisual()` (focus dimming, X-ray ghosting, carOnly visibility, hover and selection highlight), camera (`flyTo`, `frame`, `frameSet`, `CAMS` presets), labels, and the course nav and lesson/part panels. Simulation:
   - engine: crank angle, pistons, valves, sparks, injector sprays
   - drive simulator: `driveState()` with ratio 2.5–0.41, final drive 4.6 and visual slow-motion `SLOW=1/40`, all illustrative
   - start sequence and warm-up/thermostat
@@ -23,7 +23,8 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`. (`u
   - cabin: HVAC, lights and wipers
   - crash test, dashboard warning lights and quiz, ECU sensor panel
   - troubleshooting trees, used-car checklist, myths quiz
-  - gestures: zoom to cursor, double-click/tap zoom, keyboard shortcuts, view clamping, help overlay
+  - navigation (CAD-style): rotation pivots on the point under the pointer (`rotateAbout`, with a pivot marker and inertia); OrbitControls only pans (right/middle/Shift-drag, two-finger drag). Wheel and pinch zoom towards the pointer and keep travelling past `minDistance`. Arrow keys rotate while the pointer is over the view. Also double-click/tap zoom, keyboard shortcuts, view clamping, help overlay
+  - labels: one "i Labels" toggle (key L), off by default and kept between visits. Off shows no labels; on shows name + one-line summary (the part's `tag`), with overlapping labels hidden. Lesson `labels:1` only makes the toggle pulse.
 
 ## 3D conventions
 - Car front is +z, the car's left is +x, y is up, and the ground is at y = −1.3.

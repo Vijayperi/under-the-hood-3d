@@ -14,7 +14,7 @@ function updateProgress(){
 function shuffled(id,n){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ---------------- State ---------------- */
-const state={lesson:'l1',view:null,sel:null,hover:null,xray:false,focus:null,sys:null,labels:false};
+const state={lesson:'l1',view:null,sel:null,hover:null,xray:false,focus:null,sys:null,labels:(()=>{try{return JSON.parse(localStorage.getItem('cityCourse.layout')||'{}').labels===true}catch(e){return false}})()};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let three=null;
@@ -39,7 +39,7 @@ function applyVisual(){
 
 /* ---------------- Camera ---------------- */
 let tween=null;
-function flyTo(t,p,dur=900){if(!three)return;tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
+function flyTo(t,p,dur=900){if(!three)return;stopSpin();tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
 function frame(c,dist){const T=three;const dir=T.camera.position.clone().sub(T.controls.target).normalize();if(dir.y<0.35){dir.y=0.35;dir.normalize()}flyTo(c.clone(),c.clone().add(dir.multiplyScalar(dist)))}
 function focusPart(id){if(!three)return;const o=three.partObj[id];frame(o.c,Math.min(9,Math.max(2.4,o.r*2.6)))}
 function frameSet(ids){if(!three||!ids.length)return;const b=new THREE.Box3();ids.forEach(id=>{const o=three.partObj[id];if(o){b.expandByPoint(o.c.clone().addScalar(o.r*0.6));b.expandByPoint(o.c.clone().addScalar(-o.r*0.6))}});const c=new THREE.Vector3(),s=new THREE.Vector3();b.getCenter(c);b.getSize(s);frame(c,Math.min(state.car?34:12,Math.max(3,s.length()*1.55)))}
@@ -134,34 +134,41 @@ function setSpeed(v){$('#spd').value=v;sim.speed=speedFromSlider(+v);$('#spdTxt'
 function stepStroke(){const deg=sim.theta*180/Math.PI;const to=(Math.floor(deg/180+1e-6)+1)*180*Math.PI/180;sim.running=false;sim.step={from:sim.theta,to,t0:performance.now(),dur:reduce?1:750};if(!state.xray){state.xray=true;applyVisual()}syncToolbar()}
 
 /* ---------------- Labels ---------------- */
+/* One toolbar toggle ("i Labels", key L), kept between visits. Off: no labels at all, for a clear view.
+   On: each label shows the part name (click it to open the part) and its one-line summary (the part's tag),
+   for the parts in focus, or every visible part when nothing is in focus. Overlapping and off-screen labels are hidden in placeLabels. */
 const lblEls={};let lblIds=[];
 function visiblePart(p){return (!p.internal||state.xray)&&(!p.carOnly||state.car)}
 function rebuildLabels(){
   let ids=[];const fs=activeSet();
-  if(fs&&!(state.quiet&&!state.sys&&!state.labels))ids=[...fs];else if(state.labels)ids=PARTS.map(p=>p.id);
-  if(state.sel&&!ids.includes(state.sel))ids.push(state.sel);
+  if(state.labels){ids=fs?[...fs]:PARTS.map(p=>p.id);if(state.sel&&!ids.includes(state.sel))ids.push(state.sel)}
   ids=ids.filter(id=>P[id]&&visiblePart(P[id]));
-  for(const id in lblEls)lblEls[id].style.display='none';
-  ids.forEach(id=>{if(!lblEls[id])lblEls[id]=makeLabel(id)});
-  lblIds=ids;if(state.info&&!ids.includes(state.info))state.info=null;syncInfo();
+  for(const id in lblEls){lblEls[id].style.display='none';lblEls[id].classList.toggle('sel',id===state.sel)}
+  ids.forEach(id=>{if(!lblEls[id])lblEls[id]=makeLabel(id);lblEls[id].classList.toggle('sel',id===state.sel)});
+  lblIds=ids;orientEls.forEach(el=>el.style.display=state.labels?'':'none');
 }
-/* Label = part name (opens the part) + an "i" button that toggles a one-line summary (the part's tag). */
 function makeLabel(id){const p=P[id],d=document.createElement('div');d.className='lbl';d.style.setProperty('--c',SYS[p.sys].c);
-  const n=document.createElement('span');n.textContent=p.name;
-  const b=document.createElement('button');b.type='button';b.className='li';b.textContent='i';b.title='What does it do?';b.setAttribute('aria-label','What does the '+p.name+' do?');b.setAttribute('aria-expanded','false');
-  const pop=document.createElement('div');pop.className='lpop';pop.hidden=true;pop.textContent=p.tag;
-  d.append(n,b,pop);d._btn=b;d._pop=pop;
-  d.addEventListener('click',e=>{if(e.target.closest('.li')){setInfo(state.info===id?null:id);return}if(e.target.closest('.lpop'))return;openPart(id)});
+  const n=document.createElement('button');n.type='button';n.className='ln';n.textContent=p.name;n.title='Open '+p.name;
+  const t=document.createElement('span');t.className='lt';t.textContent=p.tag;
+  d.append(n,t);n.addEventListener('click',()=>openPart(id));
   $('#labels').appendChild(d);return d}
-function setInfo(id){state.info=id||null;syncInfo()}
-function syncInfo(){for(const id in lblEls){const el=lblEls[id],on=id===state.info;el.classList.toggle('open',on);el._pop.hidden=!on;el._btn.setAttribute('aria-expanded',on)}}
 const ORIENT=[['Front of car (grille)',[0,0.05,2.75]],['Firewall · cabin behind',[0,1.68,-2.2]]];
 const orientEls=ORIENT.map(([t])=>{const d=document.createElement('div');d.className='lbl o';d.textContent=t;$('#labels').appendChild(d);return d});
 function placeLabels(){
-  const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV;
-  const place=(el,x,y,z)=>{v.set(x,y,z).project(T.camera);if(v.z>1||v.z<-1){el.style.visibility='hidden';return}el.style.visibility='visible';el.style.left=((v.x*0.5+0.5)*w)+'px';el.style.top=((-v.y*0.5+0.5)*h)+'px'};
-  lblIds.forEach(id=>{const o=T.partObj[id],el=lblEls[id];el.style.display='flex';place(el,o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z)});
-  ORIENT.forEach(([,p],i)=>place(orientEls[i],p[0],p[1],p[2]));
+  const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV,cam=T.camera.position;
+  const proj=(x,y,z)=>{v.set(x,y,z).project(T.camera);return(v.z>1||v.z<-1)?null:[(v.x*0.5+0.5)*w,(-v.y*0.5+0.5)*h]};
+  const place=(el,p)=>{if(!p){el.style.visibility='hidden';return}el.style.visibility='visible';el.style.left=p[0]+'px';el.style.top=p[1]+'px'};
+  // Selected part first, then nearest first; a label that would overlap one already placed is hidden.
+  const boxes=[],order=lblIds.map(id=>{const o=T.partObj[id];return{id,o,d:id===state.sel?-1:cam.distanceToSquared(o.c)}}).sort((a,b)=>a.d-b.d);
+  for(const{id,o}of order){const el=lblEls[id];el.style.display='flex';const p=proj(o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z);
+    if(p&&(p[0]<0||p[0]>w||p[1]<0||p[1]>h)){el.style.visibility='hidden';continue} // anchor off screen
+    if(p){if(!el._w){el._w=el.offsetWidth;el._h=el.offsetHeight}
+      p[0]=Math.max(el._w/2+4,Math.min(w-el._w/2-4,p[0]));p[1]=Math.max(el._h+10,p[1]); // keep the whole label inside the view
+      const b=[p[0]-el._w/2-2,p[1]-el._h-8,p[0]+el._w/2+2,p[1]-4];
+      if(boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])){el.style.visibility='hidden';continue}boxes.push(b)}
+    place(el,p)}
+  if(state.labels)ORIENT.forEach(([,p],i)=>place(orientEls[i],proj(p[0],p[1],p[2])));
+  placePivot(proj);
 }
 
 /* ---------------- Toolbar ---------------- */
@@ -187,7 +194,7 @@ $('#bRun').addEventListener('click',()=>{sim.start=null;sim.fire=true;sim.pin=0;
 $('#bFlow').addEventListener('click',()=>{state.flows=!state.flows;state.flowSel=SYS2FLOW[state.sys]||null;if(state.flows&&!sim.running&&!sim.drive.on)setRunning(true);syncToolbar();flowLegend()});
 $('#bDrive').addEventListener('click',()=>{const on=!sim.drive.on;setDrive(on,on?{auto:null}:null);if(on&&!state.xray){state.xray=true;applyVisual();flyTo(new THREE.Vector3(...CAMS.drivetrain[0]),new THREE.Vector3(...CAMS.drivetrain[1]))}});
 $('#spd').addEventListener('input',e=>setSpeed(e.target.value));
-$('#bLab').addEventListener('click',()=>{state.labels=!state.labels;applyVisual()});
+$('#bLab').addEventListener('click',()=>{state.labels=!state.labels;$('#bLab').classList.remove('nudge');saveLayout();applyVisual()});
 $('#bCar').addEventListener('click',()=>{setCar(!state.car);state.sys=null;state.focus=null;applyVisual();resetView()});
 $('#steerIn').addEventListener('input',e=>setSteer(+e.target.value/100));
 $('#panel').addEventListener('input',e=>{const id=e.target.id;if(id==='steerL')setSteer(+e.target.value/100);if(id==='hvT'){cab.temp=+e.target.value/100;hvRead()}if(id==='hvF'){cab.fan=+e.target.value;hvRead()}});
@@ -203,7 +210,8 @@ function applyLayout(){const b=document.body;b.classList.toggle('no-nav',!layout
   set($('#tNav'),layout.nav?'«':'»',layout.nav?'Hide lessons':'Show lessons');set($('#tPanel'),layout.panel?'»':'«',layout.panel?'Hide details':'Show details');
   $('#tNav').hidden=$('#tPanel').hidden=layout.full;
   const f=$('#bFull');f.classList.toggle('on',layout.full);f.setAttribute('aria-pressed',layout.full);f.textContent=layout.full?'Exit full view':'⛶ Full view';
-  try{localStorage.setItem('cityCourse.layout',JSON.stringify({nav:layout.nav,panel:layout.panel}))}catch(e){}}
+  saveLayout();if(three)rebuildLabels()}
+function saveLayout(){try{localStorage.setItem('cityCourse.layout',JSON.stringify({nav:layout.nav,panel:layout.panel,labels:state.labels}))}catch(e){}}
 $('#tNav').addEventListener('click',()=>{layout.nav=!layout.nav;applyLayout()});
 $('#tPanel').addEventListener('click',()=>{layout.panel=!layout.panel;applyLayout()});
 $('#bFull').addEventListener('click',()=>{layout.full=!layout.full;applyLayout()});
@@ -224,7 +232,7 @@ function quizHTML(key,p){const sh=shuffled(key,p.q.o.length),ans=key.startsWith(
   sh.forEach(oi=>{let c='';if(ans!==undefined){if(oi===0)c=' ok';else if(oi===ans)c=' bad'}h+=`<button class="opt${c}" data-q="${key}" data-o="${oi}"${ans!==undefined?' disabled':''}>${p.q.o[oi]}</button>`});
   if(ans!==undefined)h+=`<p class="exp"><b>${ans===0?'Correct.':'Not quite.'}</b> ${p.q.e}</p>`;return h}
 function applyScene(s){
-  state.xray=!!s.xray;state.quiet=!!s.quiet;state.dummy=!!s.dummy;resetCrash();state.wl=new Set();state.wlFlash=null;state.wlSel=null;state.quizW=null;state.flows=!!s.flows;state.flowSel=(typeof s.flows==='string'||Array.isArray(s.flows))?s.flows:null;sim.steerT=0;sim.absOn=false;setCar(!!s.car);sim.start=null;sim.fire=true;sim.pin=0;caption('');state.focus=s.focus?new Set(s.focus):null;state.sys=s.sys||null;state.labels=!!s.labels;state.sel=null;
+  state.xray=!!s.xray;state.quiet=!!s.quiet;state.dummy=!!s.dummy;resetCrash();state.wl=new Set();state.wlFlash=null;state.wlSel=null;state.quizW=null;state.flows=!!s.flows;state.flowSel=(typeof s.flows==='string'||Array.isArray(s.flows))?s.flows:null;sim.steerT=0;sim.absOn=false;setCar(!!s.car);sim.start=null;sim.fire=true;sim.pin=0;caption('');state.focus=s.focus?new Set(s.focus):null;state.sys=s.sys||null;$('#bLab').classList.toggle('nudge',!!s.labels&&!state.labels);state.sel=null;
   setDrive(!!s.drive,s.drive||null);flowLegend();
   if('run' in s)setRunning(s.run&&!reduce);if(s.speed)setSpeed(s.speed);
   applyVisual();
@@ -295,7 +303,6 @@ function openPart(id,tab=0){
   const fs=activeSet();if(fs&&!fs.has(id)){state.sys=null;state.focus=null}
   state.sel=id;state.view={type:'part',id,tab};prog.seen[id]=1;save();
   applyVisual();focusPart(id);renderPart();renderNav();
-  if(panelHidden())setInfo(id);
 }
 function renderPart(){
   const v=state.view,p=P[v.id],l=L[state.lesson],sc=SYS[p.sys].c;
@@ -361,17 +368,56 @@ $('#panel').addEventListener('click',e=>{
 
 /* ---------------- 3D interaction + loop ---------------- */
 function hitPart(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClientRect();T.mouse.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);T.ray.setFromCamera(T.mouse,T.camera);const h=T.ray.intersectObjects(T.pick,false);return h.length?h[0].object.userData.part:null}
+/* Navigation follows the CAD / 3D-viewer convention: rotation pivots on the point under the pointer
+   (shown by a small marker), so the part you grab stays put. OrbitControls keeps panning
+   (right-drag, middle-drag, Shift/Ctrl-drag, two-finger drag); rotation, pinch and wheel zoom are handled here. */
+const orb={id:null,x:0,y:0,piv:null,vt:0,vp:0,t:0,spin:false,show:0};
+let _q,_q2,_ax,_o,_up; // made in initInteraction, once three.js has loaded
+function hitPoint(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClientRect();T.mouse.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);T.ray.setFromCamera(T.mouse,T.camera);
+  let h=T.ray.intersectObjects(T.pick,false);
+  if(!h.length){const all=[];for(const id in T.partObj)for(const m of T.partObj[id].meshes)if(m.visible)all.push(m);if(T.carBody.visible)all.push(T.carBody);h=T.ray.intersectObjects(all,true).filter(x=>x.object.visible)}
+  return h.length?h[0].point.clone():null}
+/* Turn the view by dTheta (round the vertical) and dPolar (up/down), moving camera and target together about piv. */
+function rotateAbout(piv,dTheta,dPolar){const T=three,c=T.controls,cam=T.camera;
+  _o.copy(cam.position).sub(c.target);const r=_o.length();if(r<1e-6)return;
+  const pol=Math.acos(Math.max(-1,Math.min(1,_o.y/r)));dPolar=Math.max(0.06,Math.min(c.maxPolarAngle,pol+dPolar))-pol;
+  _ax.crossVectors(_up,_o).normalize();_q.setFromAxisAngle(_ax,dPolar);_q2.setFromAxisAngle(_up,dTheta);_q.premultiply(_q2);
+  cam.position.sub(piv).applyQuaternion(_q).add(piv);c.target.sub(piv).applyQuaternion(_q).add(piv)}
+function stopSpin(){orb.spin=false;orb.vt=orb.vp=0}
+function orbTick(dt){if(orb.spin&&!tween&&orb.id===null){rotateAbout(orb.piv,orb.vt*dt,orb.vp*dt);const k=Math.exp(-dt/0.16);orb.vt*=k;orb.vp*=k;if(Math.abs(orb.vt)+Math.abs(orb.vp)<0.02)stopSpin()}
+  else if(orb.spin)stopSpin();if(orb.show>0)orb.show-=dt}
+const pivEl=document.createElement('div');pivEl.id='pivot';$('#labels').appendChild(pivEl);
+function placePivot(proj){const on=orb.piv&&((orb.id!==null&&orb.moved)||orb.spin||orb.show>0);pivEl.classList.toggle('on',!!on);if(!orb.piv)return;const p=proj(orb.piv.x,orb.piv.y,orb.piv.z);if(p){pivEl.style.left=p[0]+'px';pivEl.style.top=p[1]+'px'}}
 function initInteraction(){
-  const el=three.renderer.domElement,tip=$('#tip');let down=null,last=null,dragging=false,lastTap=null;
-  el.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};dragging=true});
-  el.addEventListener('pointermove',e=>{last=e;if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4)tip.style.display='none'});
+  const el=three.renderer.domElement,tip=$('#tip'),c=three.controls;let down=null,last=null,dragging=false,lastTap=null;
+  _q=new THREE.Quaternion();_q2=new THREE.Quaternion();_ax=new THREE.Vector3();_o=new THREE.Vector3();_up=new THREE.Vector3(0,1,0);
+  c.enableRotate=false;c.enableZoom=false;c.mouseButtons.MIDDLE=THREE.MOUSE.PAN;
+  const touches=new Map();let pinch=null;
+  const pinchDist=()=>{const [a,b]=[...touches.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+  el.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};dragging=true;stopSpin();tween=null;
+    if(e.pointerType==='touch'){if(e.isPrimary)touches.clear();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){orb.id=null;pinch=pinchDist();return}if(touches.size>2)return}
+    else if(e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey){el.style.cursor='move';return}
+    orb.id=e.pointerId;orb.moved=false;orb.x=e.clientX;orb.y=e.clientY;orb.t=performance.now();orb.vt=orb.vp=0;orb.piv=hitPoint(e.clientX,e.clientY)||c.target.clone();el.style.cursor='grabbing'});
+  el.addEventListener('pointermove',e=>{last=e;if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4)tip.style.display='none';
+    if(touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&touches.size===2){const n=pinchDist();if(n.d>10&&pinch.d>10)zoomAtScreen(n.x,n.y,pinch.d/n.d,false);pinch=n}}
+    if(e.pointerId!==orb.id)return;
+    if(e.pointerType==='mouse'&&e.buttons===0){endPtr(e);return} // release happened outside the page
+    if(!orb.moved){if(Math.hypot(e.clientX-orb.x,e.clientY-orb.y)<4)return;orb.moved=true;orb.x=e.clientX;orb.y=e.clientY;orb.t=performance.now();return} // small dead zone: a click never nudges the view
+    const h=el.clientHeight||1,now=performance.now(),dt=Math.max(1/60,(now-orb.t)/1000),k=2*Math.PI/h*0.9,cap=6;
+    const dT=-(e.clientX-orb.x)*k,dP=-(e.clientY-orb.y)*k;orb.x=e.clientX;orb.y=e.clientY;orb.t=now;
+    rotateAbout(orb.piv,dT,dP);orb.vt=Math.max(-cap,Math.min(cap,orb.vt*0.5+0.5*dT/dt));orb.vp=Math.max(-cap,Math.min(cap,orb.vp*0.5+0.5*dP/dt))});
+  function endPtr(e){touches.delete(e.pointerId);if(touches.size<2)pinch=null;
+    if(e.pointerId===orb.id){orb.id=null;orb.show=orb.moved?0.35:0;if(orb.moved&&!reduce&&performance.now()-orb.t<60)orb.spin=true;else orb.vt=orb.vp=0}
+    el.style.cursor=state.hover?'pointer':'grab'}
+  el.addEventListener('pointerup',endPtr);el.addEventListener('pointercancel',endPtr);
   el.addEventListener('pointerleave',()=>{last=null;tip.style.display='none';if(state.hover){state.hover=null;applyVisual()}});
   window.addEventListener('pointerup',e=>{dragging=false;if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);const dt=performance.now()-down.t;down=null;
     if(e.target===el&&mv<6&&dt<600){const id=hitPart(e.clientX,e.clientY),now=performance.now(),dbl=lastTap&&now-lastTap.t<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<28;
-      lastTap=dbl?null:{t:now,x:e.clientX,y:e.clientY};if(dbl){if(id)focusClose(id);else zoomAtScreen(e.clientX,e.clientY,0.55,true)}else if(id)openPart(id);else if(state.info)setInfo(null)}});
-  $('#view').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();let dy=e.deltaY;if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=100;
+      lastTap=dbl?null:{t:now,x:e.clientX,y:e.clientY};if(dbl){if(id)focusClose(id);else zoomAtScreen(e.clientX,e.clientY,0.55,true)}else if(id)openPart(id)}});
+  $('#view').addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();stopSpin();let dy=e.deltaY;if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=100;
     zoomAtScreen(e.clientX,e.clientY,Math.exp(Math.max(-0.4,Math.min(0.4,dy*(e.ctrlKey?0.01:0.0015)))),false)},{passive:false,capture:true});
-  three.controls.addEventListener('start',()=>{tween=null});
+  $('#view').addEventListener('pointerenter',()=>{overView=true});$('#view').addEventListener('pointerleave',()=>{overView=false});
+  c.addEventListener('start',()=>{tween=null;stopSpin()});
   return ()=>{ // per-frame hover
     if(!last||down||last.pointerType==='touch')return;const id=hitPart(last.clientX,last.clientY);
     if(id!==state.hover){state.hover=id;applyVisual();el.style.cursor=id?'pointer':'grab'}
@@ -537,7 +583,7 @@ if(three){
     else if(sim.step){const k=Math.min(1,(now-sim.step.t0)/sim.step.dur);sim.theta=sim.step.from+(sim.step.to-sim.step.from)*ease(k);if(k>=1)sim.step=null}
     else if(sim.running)sim.theta+=sim.speed*2*Math.PI*dt;
     if(sim.running)for(const g of three.fanBlades)g.rotation.z+=dt*(5+sim.speed*3);
-    tickMisc(now,dt);updateEngine();hover();three.controls.update();clampView();three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD()};
+    tickMisc(now,dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD()};
   requestAnimationFrame(tick);
 }
 /* ---------------- Stage 4 helpers ---------------- */
@@ -557,6 +603,8 @@ function pointUnder(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClie
   const n=T.camera.getWorldDirection(new THREE.Vector3()),pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,T.controls.target),p=new THREE.Vector3();return T.ray.ray.intersectPlane(pl,p)?p:T.controls.target.clone()}
 function zoomAbout(Pt,f,anim){const T=three,c=T.controls,dist=T.camera.position.distanceTo(c.target),nd=Math.max(c.minDistance,Math.min(c.maxDistance,dist*f)),k=nd/dist;
   const cp=T.camera.position.clone().sub(Pt).multiplyScalar(k).add(Pt),tp=c.target.clone().sub(Pt).multiplyScalar(k).add(Pt);
+  // At the closest orbit distance, zooming in keeps travelling towards the point instead of stopping dead (up to 0.6 short of it).
+  if(f<1&&dist*f<c.minDistance){const d=Pt.clone().sub(cp),len=d.length(),step=Math.min(dist*(1-f),len-0.6);if(step>0){d.multiplyScalar(step/len);cp.add(d);tp.add(d)}}
   if(anim)flyTo(tp,cp,420);else{tween=null;T.camera.position.copy(cp);c.target.copy(tp)}}
 function zoomAtScreen(cx,cy,f,anim){if(three)zoomAbout(pointUnder(cx,cy),f,anim)}
 function focusClose(id){const o=three.partObj[id];if(!o)return;if(state.sel!==id)openPart(id);frame(o.c,Math.max(1.4,o.r*1.5))}
@@ -569,10 +617,13 @@ $('#helpOk').addEventListener('click',hideHelp);$('#bHelp').addEventListener('cl
 $('#zIn').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target.clone(),0.7,true)});
 $('#zOut').addEventListener('click',()=>{if(three)zoomAbout(three.controls.target.clone(),1.43,true)});
 $('#zFit').addEventListener('click',()=>{if(!three)return;if(state.sel)focusPart(state.sel);else resetView()});
+let overView=false;
 window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!three)return;const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable))return;
+  const ar={arrowleft:[1,0],arrowright:[-1,0],arrowup:[0,1],arrowdown:[0,-1]}[e.key.toLowerCase()];
+  if(ar&&(overView||layout.full)){tween=null;stopSpin();rotateAbout(three.controls.target.clone(),ar[0]*0.09,ar[1]*0.09);e.preventDefault();return}
   const k=e.key.toLowerCase(),map={r:'#bReset',x:'#bX',l:'#bLab',c:'#bCar',f:'#zFit',v:'#bFull'};
   if(map[k])$(map[k]).click();else if(k==='+'||k==='=')$('#zIn').click();else if(k==='-'||k==='_')$('#zOut').click();
-  else if(k==='escape'){hideHelp();if(state.info)setInfo(null);else if(state.sel){state.sel=null;applyVisual()}else if(layout.full){layout.full=false;applyLayout()}}else if(k==='?')showHelp();else return;e.preventDefault()});
+  else if(k==='escape'){hideHelp();if(state.sel){state.sel=null;applyVisual()}else if(layout.full){layout.full=false;applyLayout()}}else if(k==='?')showHelp();else return;e.preventDefault()});
 setTimeout(()=>{try{if(!localStorage.getItem('cityCourse.help'))showHelp()}catch(e){}},700);
 
 applyLayout();openLesson(L[prog.last]?prog.last:'l1');
