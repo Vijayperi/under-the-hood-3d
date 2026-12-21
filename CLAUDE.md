@@ -51,6 +51,6 @@ Deploy layout: `index.html` and `favicon.svg` at the root, scripts in `js/`, thr
 
 ## Known gaps and next ideas (ask me before big changes)
 - Add social preview meta (Open Graph / Twitter card image and text).
-- Performance: frames are drawn only while something moves (`sceneBusy()`, camera change, or for 1 s after any input; 2 fps otherwise), and `QUALITY` tiers step pixel ratio and shadows down if the frame rate stays under ~40 fps. Particle counts are untouched; check on a real low-end phone.
+- Performance: frames are drawn only while something moves (`sceneBusy()`, camera change, or for 1 s after any input; 2 fps otherwise), and `QUALITY` tiers step pixel ratio and shadows down if the frame rate stays under ~40 fps; a step that doesn't make frames at least 15% faster (e.g. a browser capped at 30 fps) is undone and sampling stops. Particle counts are untouched; check on a real low-end phone.
 - `content.js` is about 240 KB; consider splitting it by module.
 - Possible additions: offline/PWA, translations (Hindi/Telugu), more troubleshooting trees, an EV/hybrid comparison module.

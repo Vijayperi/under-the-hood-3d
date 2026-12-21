@@ -19,8 +19,7 @@ function build3D(){
   if(!window.THREE||!THREE.OrbitControls){$('#load').textContent='The 3D model couldn\'t load (the 3D library was blocked or offline). The lessons and part guides still work from the course menu.';return null}
   if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
   const view=$('#view');
-  // Anti-aliasing is skipped on touch devices: their high pixel density hides jagged edges, and it costs a lot of GPU time.
-  const renderer=new THREE.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance'});
+  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); // app.js adjusts this to the quality tier
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.9;

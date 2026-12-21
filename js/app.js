@@ -22,7 +22,7 @@ let three=null;
 const SHELL=new Set(['engineBlock','cylinderHead','valveCover','timingChain','oilPan','exhaustManifold','intakeManifold','transmission']);
 function activeSet(){return state.sys?new Set(PARTS.filter(p=>p.sys===state.sys).map(p=>p.id)):state.focus}
 function applyVisual(){
-  if(!three)return;const T=three;T.pick.length=0;const fs=activeSet();
+  if(!three)return;needDraw();const T=three;T.pick.length=0;const fs=activeSet();
   for(const p of PARTS){const o=T.partObj[p.id];if(!o)continue;
     const inF=!fs||fs.has(p.id);let f=inF?1:0.07;
     if(state.xray&&SHELL.has(p.id))f=inF?0.16:0.05;
@@ -345,7 +345,7 @@ $('#panel').addEventListener('click',e=>{
   if(a==='lm'){cab.lm=t.dataset.v;syncCabBtns();return}
   if(a==='ind'){cab.ind=t.dataset.v;syncCabBtns();return}
   if(a==='wipe'){cab.wipe=+t.dataset.v;syncCabBtns();return}
-  if(a==='foot'){cab.footB=1;clearTimeout(cab.ft);cab.ft=setTimeout(()=>{cab.footB=0},2200);return}
+  if(a==='foot'){cab.footB=1;clearTimeout(cab.ft);cab.ft=setTimeout(()=>{cab.footB=0;needDraw()},2200);return}
   if(a==='hvAC'){cab.ac=!cab.ac;syncCabBtns();hvRead();return}
   if(a==='hvRC'){cab.rc=!cab.rc;syncCabBtns();hvRead();return}
   if(a==='crash'){startCrash();return}
@@ -504,7 +504,7 @@ function renderDash(){const el=document.getElementById('dash');if(!el)return;con
 function dashMsg(t){const m=document.getElementById('dashMsg');if(m)m.innerHTML=t}
 function dashScenario(v){clearTimeout(state.wlT);state.wlFlash=null;state.quizW=null;const warn=WARN.filter(w=>!['head','high','turn'].includes(w.id));
   if(v==='keyon'){state.wl=new Set(warn.map(w=>w.id));dashMsg('<b>Bulb check:</b> with the ignition on, nearly every warning light comes on for a few seconds to prove it works.');
-    state.wlT=setTimeout(()=>{state.wl=new Set(['battery','oil','mil','belt','park']);dashMsg('<b>Ignition on, engine off:</b> charging, oil pressure and check-engine stay lit because the engine isn\'t running yet. The seatbelt and parking-brake lights are on too. The airbag light went out: its self-test passed.');renderDash()},2600)}
+    state.wlT=setTimeout(()=>{needDraw();state.wl=new Set(['battery','oil','mil','belt','park']);dashMsg('<b>Ignition on, engine off:</b> charging, oil pressure and check-engine stay lit because the engine isn\'t running yet. The seatbelt and parking-brake lights are on too. The airbag light went out: its self-test passed.');renderDash()},2600)}
   else if(v==='run'){state.wl=new Set();dashMsg('<b>Engine running, belt fastened, parking brake off:</b> all clear. Any warning light from now on means a system is reporting a problem.')}
   else if(v==='quiz'){const w=warn[Math.floor(Math.random()*warn.length)];state.wl=new Set([w.id]);state.quizW=w.id;state.wlSel=null;
     const opts=[w.id];while(opts.length<3){const o=warn[Math.floor(Math.random()*warn.length)].id;if(!opts.includes(o))opts.push(o)}opts.sort(()=>Math.random()-0.5);
@@ -565,18 +565,23 @@ function drawCluster(now){const T=three,c=T.clusterCv.getContext('2d'),W=512,H=2
 
 /* ---------------- Performance: quality tiers and drawing only when needed ----------------
    Tier 0 is full quality. Weak devices (touch, few CPU cores) start at tier 1. While things move, the
-   frame rate is sampled; if it stays under ~40 fps the tier steps down (it never steps back up in a visit).
+   frame rate is sampled; if it stays under ~40 fps the tier steps down one level. Each step must then prove
+   itself: if frames aren't at least 15% faster (as on a browser capped at 30 fps), the step is undone and
+   sampling stops for the visit.
    Render size is also capped at about 3.5 million pixels, so a big full-screen window doesn't overload the GPU. */
 const QUALITY=[{pr:1.5,shadow:2048},{pr:1.25,shadow:1024},{pr:1,shadow:1024},{pr:0.85,shadow:0}];
-const perf={tier:(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4)?1:0,n:0,sum:0,hold:0,lastDraw:0,kick:0,camP:null,camT:null};
+const perf={prev:0,done:false,tier:(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4)?1:0,n:0,sum:0,hold:0,lastDraw:0,kick:0,camP:null,camT:null};
 function setPixelRatio(w,h){const q=QUALITY[perf.tier],pr=Math.min(devicePixelRatio||1,q.pr,Math.sqrt(3.5e6/Math.max(1,w*h)));if(three.renderer.getPixelRatio()!==pr)three.renderer.setPixelRatio(pr)}
 function applyQuality(){const T=three,q=QUALITY[perf.tier],sun=T.sun;
   if(!q.shadow){if(sun.castShadow){sun.castShadow=false;T.renderer.shadowMap.enabled=false}}
-  else if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  else{if(!sun.castShadow){sun.castShadow=true;T.renderer.shadowMap.enabled=true}}
+  if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   resize()}
-function perfSample(now,dt){if(document.visibilityState!=='visible'||dt>0.2||now<perf.hold||perf.tier>=QUALITY.length-1)return;
+function perfSample(now,dt){if(perf.done||document.visibilityState!=='visible'||dt>0.2||now<perf.hold)return;
   perf.sum+=dt;if(++perf.n<90)return;const avg=perf.sum/perf.n;perf.n=0;perf.sum=0;
-  if(avg>1/40){perf.tier++;perf.hold=now+3000;applyQuality()}}
+  if(perf.prev&&avg>perf.prev*0.85){perf.tier--;perf.done=true;applyQuality();return} // the last step didn't help: undo it
+  perf.prev=0;
+  if(avg>1/40&&perf.tier<QUALITY.length-1){perf.prev=avg;perf.tier++;perf.hold=now+3000;applyQuality()}}
 /* Ask for a redraw for the next second (any click, key, drag or resize calls this). */
 function needDraw(ms=1000){perf.kick=Math.max(perf.kick,performance.now()+ms)}
 ['pointerdown','pointermove','wheel','keydown','input','click'].forEach(ev=>window.addEventListener(ev,()=>needDraw(),{passive:true,capture:true}));
