@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* phone layout: .mob = portrait phone or tablet (text in a bottom sheet), .mobl = phone on its side (text beside the model) */
+(function(){var L=matchMedia("(max-height:520px) and (orientation:landscape)"),P=matchMedia("(max-width:900px)"),h=document.documentElement;
+function f(){h.classList.toggle("mobl",L.matches);h.classList.toggle("mob",P.matches&&!L.matches)}f();[L,P].forEach(function(q){q.addEventListener("change",f)})})()</script>
 <title>Under the hood: how a car works, explored in 3D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Under the hood">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#121417">
 <meta name="description" content="An interactive 3D car course built around a 1.5-litre petrol saloon with a CVT automatic. Explore the engine bay and the whole see-through car: click any part to learn what it does from basics to a deep dive, use X-ray to see inside the engine, CVT, brakes and climate unit, and watch animated flows of air, fuel, coolant, oil, brake fluid and data. Includes a drive simulator, live ECU sensors, steering and suspension demos, a dashboard warning-light trainer and a slow-motion crash test. Like an interactive car mechanics tutorial.">
@@ -34,6 +43,7 @@ header p{margin:0;color:#a8afb8;font-size:14px}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),#ff8a3d);transition:width .4s}
 </style>
 <header>
+  <button id="mMenu" type="button" aria-label="Lessons" title="Lessons"><i></i><i></i><i></i></button>
   <div>
     <h1>Under the <span>hood</span></h1>
     <p>How a car really works, explored through a 1.5-litre i-VTEC petrol saloon with a CVT</p>
@@ -45,7 +55,7 @@ header p{margin:0;color:#a8afb8;font-size:14px}
 .app{flex:1;display:grid;--nw:250px;--pw:410px;grid-template-columns:var(--nw) minmax(0,1fr) var(--pw);min-height:0}
 nav#course{grid-column:1}#stage{grid-column:2}#panel{grid-column:3}
 /* collapsible text areas (desktop) and full 3D view (all sizes) */
-@media (min-width:901px){body.no-nav .app{--nw:0px}body.no-panel .app{--pw:0px}body.no-nav nav#course,body.no-panel #panel{display:none}}
+html:not(.mob):not(.mobl) body.no-nav .app{--nw:0px}html:not(.mob):not(.mobl) body.no-panel .app{--pw:0px}html:not(.mob):not(.mobl) body.no-nav nav#course,html:not(.mob) body.no-panel #panel{display:none}
 body.full .app{--nw:0px;--pw:0px}body.full header,body.full nav#course,body.full #panel{display:none!important}
 nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 0 30px}
 .mod h3{font-size:17px;font-weight:700;color:var(--muted);padding:14px 16px 6px}
@@ -59,20 +69,10 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 #view canvas{display:block;width:100%;height:100%}
 #panel{overflow:auto;background:var(--panel);border-left:1px solid var(--line)}
 @media (max-width:1150px){.app{--nw:210px;--pw:360px}}
-@media (max-width:900px){
-  body{height:auto;display:block}
-  .app{display:flex;flex-direction:column}
-  nav#course{display:flex;gap:6px;overflow-x:auto;padding:8px;border:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-  .mod{display:flex;gap:6px;flex:none}.mod h3{display:none}
-  .les{flex:none;width:auto;white-space:nowrap;border:1px solid var(--line);border-radius:30px;padding:6px 12px 6px 6px;min-height:40px;align-items:center}
-  .les.on{border-color:var(--red)}
-  #stage{height:60vh;min-height:380px}
-  #panel{border:0}
-  body.full #stage{height:100vh;height:100dvh}
-}
 </style>
 <div class="app">
 <nav id="course" aria-label="Course lessons"></nav>
+<div id="scrim"></div>
 
 <style>
 .chips{position:absolute;top:10px;left:50px;right:50px;display:flex;gap:6px;overflow-x:auto;z-index:3;padding-bottom:4px;scrollbar-width:none}
@@ -90,7 +90,6 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 @media (max-width:1500px){.spd>span{display:none}}
 .edge{position:absolute;top:10px;left:10px;z-index:4;width:32px;height:34px;padding:0;border-radius:10px;border:1px solid #333a44;background:rgba(18,21,26,.86);color:#e6e9ed;font-size:17px;font-weight:700;line-height:1}
 .edge.r{left:auto;right:10px}.edge:hover{background:#2a3038}
-@media (max-width:900px){.edge{display:none}.chips{left:10px;right:10px}}
 .tb .ii{display:inline-block;width:16px;height:16px;margin-right:3px;border-radius:50%;background:#3a414b;color:#e6e9ed;font:italic 700 11px/16px Georgia,serif;text-align:center;vertical-align:1px}
 .tb.on .ii{background:#111;color:#fff}
 .tb.nudge{animation:nudge 1.6s ease-in-out 3}
@@ -140,10 +139,6 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 .rb{display:block;height:4px;background:#333a44;border-radius:3px;margin-top:4px;overflow:hidden}
 .rb i{display:block;height:100%;background:#ff8a3d;width:10%}
 #drive p{margin:8px 0 0;color:#8c94a0;font-size:12px}
-@media (max-width:600px){#cap{bottom:150px;font-size:13.5px}#flowLeg{display:none!important}.hint{display:none}.spd input{width:80px}#hud{width:210px}
-  #drive{top:auto;bottom:112px;left:8px;right:8px;width:auto;padding:8px}#drive p,#drive h3{display:none}
-  .rd{grid-template-columns:repeat(4,minmax(0,1fr))}.rd b{font-size:12px}.rd span{font-size:10.5px}
-  body.drv #stage{height:76vh}}
 body.drv #hud{display:none!important}
 </style>
 <section id="stage" aria-label="3D engine bay">
@@ -173,8 +168,8 @@ body.drv #hud{display:none!important}
   <div class="zb" aria-label="Zoom controls"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)">−</button><button id="zFit" aria-label="Frame the selected part, or reset the view" title="Frame selection (F)">⤢</button></div>
   <div id="help" role="dialog" aria-label="How to move around the 3D model">
     <h3>Getting around the 3D model</h3>
-    <div class="hg"><div><b>Mouse or trackpad</b><ul><li>Drag to rotate around the point you grab (a dot marks it)</li><li>Scroll or pinch to zoom towards the pointer</li><li>Right-drag, middle-drag or Shift-drag to pan</li><li>Click a part to learn about it</li><li>Double-click to zoom in there</li><li><b>i Labels</b> shows every name with a one-line summary; turn it off for a clear view</li></ul></div>
-    <div><b>Touch</b><ul><li>One finger to rotate around the point you touch</li><li>Pinch to zoom where your fingers are</li><li>Two-finger drag to pan</li><li>Tap a part to learn about it</li><li>Double-tap to zoom in</li></ul></div></div>
+    <div class="hg"><div class="hm"><b>Mouse or trackpad</b><ul><li>Drag to rotate around the point you grab (a dot marks it)</li><li>Scroll or pinch to zoom towards the pointer</li><li>Right-drag, middle-drag or Shift-drag to pan</li><li>Click a part to learn about it</li><li>Double-click to zoom in there</li><li><b>i Labels</b> shows every name with a one-line summary; turn it off for a clear view</li></ul></div>
+    <div><b>Touch</b><ul><li>One finger to rotate around the point you touch</li><li>Pinch to zoom where your fingers are</li><li>Two-finger drag to pan</li><li>Tap a part to learn about it</li><li>Double-tap to zoom in</li></ul><ul class="ht"><li>Drag the text sheet up to read more, or down to see more of the car</li><li><b>‹</b> and <b>›</b> step through parts or lessons</li><li><b>☰</b> opens the list of lessons</li></ul></div></div>
     <p class="keys">Keys: <kbd>R</kbd> reset · <kbd>X</kbd> X-ray · <kbd>C</kbd> whole car · <kbd>L</kbd> labels · <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> rotate · <kbd>F</kbd> frame part · <kbd>V</kbd> full view · <kbd>+</kbd>/<kbd>−</kbd> zoom · <kbd>Esc</kbd> deselect · <kbd>?</kbd> this help</p>
     <button class="btn pri" id="helpOk">Got it</button>
   </div>
@@ -210,6 +205,11 @@ body.drv #hud{display:none!important}
 button.step{border:0;border-left:4px solid var(--c,var(--red));text-align:left;width:100%}
 button.step:hover{outline:1px solid var(--line)}
 .note{font-size:14px;color:var(--muted);background:var(--soft);border-radius:10px;padding:10px 12px}
+.ins{border-left:4px solid var(--c);background:var(--soft);border-radius:10px;padding:10px 14px;margin:10px 0}
+.ins h4{margin:0 0 4px;font-size:18px}.ins p{margin:0}
+.more{border:1px solid var(--line);border-radius:10px;margin:8px 0}.more summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.more summary::-webkit-details-marker{display:none}.more summary::after{content:"+";font-size:20px;line-height:1;color:var(--red2)}.more[open] summary::after{content:"−"}
+.more>div{padding:0 14px 4px}.more p{margin:0 0 10px}
 .glance{background:var(--soft);border-left:4px solid var(--c,#999);border-radius:10px;padding:10px 14px;margin:12px 0 4px}
 .glance h4{margin:0 0 6px}
 .glance dl{margin:0;font-size:14.5px;line-height:1.4}
@@ -267,13 +267,84 @@ h4{font-family:"Barlow Condensed";font-size:20px;margin:20px 0 6px}
 .trA{font-size:14px;color:var(--muted);margin:0 0 4px!important}
 .score{font-family:"Barlow Condensed";font-size:28px;font-weight:800}
 </style>
-<aside id="panel" aria-label="Lesson and part details"><div class="in" id="pin"></div></aside>
+<style>
+#mMenu,#sheetBar,#scrim,.ht{display:none}
+/* ---------- phones and tablets ---------- */
+.mob body,.mobl body{position:fixed;inset:0;height:auto;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+:is(.mob,.mobl) :is(button,input,label){touch-action:manipulation}
+:is(.mob,.mobl) :is(#stage,header,#sheetBar){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(.mob,.mobl) header{flex-wrap:nowrap;gap:10px;padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left));border-bottom-width:2px;z-index:8}
+:is(.mob,.mobl) header p{display:none}:is(.mob,.mobl) header h1{font-size:23px;white-space:nowrap}
+:is(.mob,.mobl) .prog{font-size:12.5px;gap:8px;white-space:nowrap}:is(.mob,.mobl) .meter{width:44px;height:6px;flex:none}
+:is(.mob,.mobl) #mMenu{display:grid;gap:4px;place-content:center;width:44px;height:40px;background:none;border:0;padding:0}
+#mMenu i{display:block;width:20px;height:2px;border-radius:2px;background:#eef0f2}
+:is(.mob,.mobl) .app{position:relative;display:block;overflow:hidden}
+:is(.mob,.mobl) nav#course{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(330px,86vw);padding:4px 0 calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left);transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;overscroll-behavior:contain;box-shadow:0 0 40px rgba(0,0,0,.4)}
+:is(.mob,.mobl) .les{padding:11px 16px;font-size:16px}
+:is(.mob,.mobl) body.menu nav#course{transform:none;visibility:visible}
+:is(.mob,.mobl) body.menu #scrim{display:block;position:absolute;inset:0;z-index:19;background:rgba(0,0,0,.5)}
+:is(.mob,.mobl) #stage{position:absolute;inset:0}
+:is(.mob,.mobl) #view canvas{touch-action:none}
+:is(.mob,.mobl) .edge,:is(.mob,.mobl) .hint,:is(.mob,.mobl) #zIn,:is(.mob,.mobl) #zOut,:is(.mob,.mobl) .hm,:is(.mob,.mobl) .keys{display:none}
+:is(.mob,.mobl) .ht{display:block}
+:is(.mob,.mobl) :is(.chip,.tb,.spd){backdrop-filter:none;background:rgba(18,21,26,.9)}
+:is(.mob,.mobl) .chip.on{background:#eef0f2}:is(.mob,.mobl) .tb.on{background:var(--red)}
+:is(.mob,.mobl) .chips{top:8px;left:0;right:0;padding:0 10px 4px}
+:is(.mob,.mobl) .chip{min-height:36px;font-size:13.5px}
+:is(.mob,.mobl) .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:0 10px;bottom:calc(var(--sheet,0px) + 10px);transition:bottom .28s;overscroll-behavior-x:contain}
+:is(.mob,.mobl) :is(.bar,.chips)::-webkit-scrollbar{display:none}
+:is(.mob,.mobl) .tb,:is(.mob,.mobl) .spd{flex:none;min-height:44px;padding:8px 13px;font-size:14px;white-space:nowrap}
+:is(.mob,.mobl) .spd>span{display:none}:is(.mob,.mobl) .spd input{width:92px}
+:is(.mob,.mobl) #bLab{order:1}:is(.mob,.mobl) #bX{order:2}:is(.mob,.mobl) #bRun{order:3}:is(.mob,.mobl) #bCar{order:4}:is(.mob,.mobl) #bDrive{order:5}:is(.mob,.mobl) #bFlow{order:6}:is(.mob,.mobl) #bReset{order:7}:is(.mob,.mobl) .spd{order:8}:is(.mob,.mobl) #bFull{order:0}:is(.mob,.mobl) #bHelp{order:9}
+:is(.mob,.mobl) .zb{left:auto;right:10px;top:auto;transform:none;bottom:calc(var(--sheet,0px) + 64px);transition:bottom .28s}
+:is(.mob,.mobl) .zb button{width:44px;height:44px}
+:is(.mob,.mobl) #tip{display:none!important}
+:is(.mob,.mobl) #hud{top:52px;width:196px;padding:7px 9px}:is(.mob,.mobl) #hud h3{font-size:14px;margin-bottom:4px}:is(.mob,.mobl) #hud>div:last-child{display:none}
+:is(.mob,.mobl) .cy{padding:3px 2px;font-size:10px}:is(.mob,.mobl) .cy b{font-size:12.5px}
+:is(.mob,.mobl) #cap{bottom:calc(var(--sheet,0px) + 64px);font-size:14px;width:max-content;max-width:calc(100% - 130px);transition:bottom .28s}
+:is(.mob,.mobl) #flowLeg{left:10px;right:64px;bottom:calc(var(--sheet,0px) + 64px);gap:4px 10px;font-size:12px;width:max-content;max-width:calc(100% - 74px)}
+:is(.mob,.mobl) #help{position:fixed;z-index:30;max-height:80dvh}
+:is(.mob,.mobl) #sheetBar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;position:sticky;top:0;z-index:6;background:var(--panel);border-bottom:1px solid var(--line);padding:0 6px}
+#sheetBar button{background:none;border:0;min-height:56px;padding:0}
+#sPrev,#sNext{font-size:32px;line-height:1;color:var(--red2)}#sheetBar button:disabled{opacity:.25}
+#sTitle b{display:block;font:700 20px/1.15 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sTitle small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted);font-size:13px;line-height:1.3;min-height:2.6em}
+:is(.mob,.mobl) #panel{border:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+:is(.mob,.mobl) #panel .in{padding:16px 18px calc(32px + env(safe-area-inset-bottom));max-width:none}
+:is(.mob,.mobl) #panel h2{font-size:30px}
+:is(.mob,.mobl) .depth{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:sticky;top:var(--bar,72px);z-index:5;background:var(--panel);padding-top:6px;margin-top:10px}
+:is(.mob,.mobl) .depth button{flex:0 0 auto;padding:9px 13px}
+/* portrait: bottom sheet */
+.mob #panel{position:absolute;left:0;right:0;bottom:0;z-index:7;height:var(--sheet,45%);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);transition:height .28s}
+.mob body.drag #panel,.mob body.drag :is(.bar,.zb,#cap){transition:none}
+.mob #panel.peek{overflow:hidden}
+.mob #sheetBar{border-radius:16px 16px 0 0;padding-top:12px;touch-action:none;cursor:grab}
+.mob .grab{position:absolute;top:6px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:var(--line)}
+.mob #drive{top:auto;bottom:calc(var(--sheet,0px) + 62px);left:8px;right:8px;width:auto;padding:8px 10px;max-width:520px;margin:0 auto}
+.mob #drive p,.mob #drive h3,.mobl #drive p,.mobl #drive h3{display:none}
+.mob #drive .rd{grid-template-columns:repeat(4,minmax(0,1fr))}.mob .rd b{font-size:12px}.mob .rd span{font-size:10.5px}.mob #drive .dl{margin:4px 0;min-height:30px}
+.mob body.drv .zb,.mobl body.drv .zb{display:none}
+/* phone on its side: text beside the model */
+.mobl header{padding-top:3px;padding-bottom:3px}.mobl header h1{font-size:20px}.mobl #mMenu{height:34px}
+.mobl .app{--side:min(44%,400px)}
+.mobl #stage{right:var(--side)}.mobl #panel{position:absolute;right:0;top:0;bottom:0;width:var(--side);padding-right:env(safe-area-inset-right);border-left:1px solid var(--line)}
+.mobl .edge.r{display:block;top:52px;right:8px;width:40px;height:40px}
+.mobl body.no-panel #stage,.mobl body.full #stage{right:0}.mobl .grab{display:none}
+.mobl body.full .edge.r{display:none}.mobl #sTitle small{-webkit-line-clamp:1;min-height:0}.mobl #sheetBar button{min-height:46px}
+.mobl body:not(.full) #drive :is(.dl:has(#steerIn),.seg:not(#thrBtns)){display:none}
+:is(.mob,.mobl) #help{background:#15181c}
+.mobl .chips,.mobl .bar{padding-left:calc(10px + env(safe-area-inset-left))}
+.mobl #hud{left:calc(10px + env(safe-area-inset-left))}
+.mobl #drive{top:auto;bottom:58px;left:calc(8px + env(safe-area-inset-left));right:8px;width:auto;padding:6px 8px;max-height:calc(100% - 120px);overflow:auto}.mobl #drive .rd{grid-template-columns:repeat(4,minmax(0,1fr))}.mobl .rd b{font-size:12px}
+:is(.mob,.mobl) body.full .chips{top:calc(8px + env(safe-area-inset-top))}:is(.mob,.mobl) body.full .bar{bottom:calc(12px + env(safe-area-inset-bottom))}:is(.mob,.mobl) body.full .zb{bottom:calc(66px + env(safe-area-inset-bottom))}:is(.mob,.mobl) body.full #hud{top:calc(52px + env(safe-area-inset-top))}
+</style>
+<aside id="panel" aria-label="Lesson and part details"><div id="sheetBar"><span class="grab"></span><button type="button" id="sPrev" aria-label="Previous">‹</button><button type="button" id="sTitle"><b></b><small></small></button><button type="button" id="sNext" aria-label="Next">›</button></div><div class="in" id="pin"></div></aside>
 </div>
 
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/OrbitControls.js"></script>
-<script src="vendor/three/RoomEnvironment.js"></script>
 <script src="js/content.js"></script>
+<script src="js/insights.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 </body>

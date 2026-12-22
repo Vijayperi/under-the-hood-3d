@@ -17,34 +17,47 @@ function shuffled(id,n){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0
 const state={lesson:'l1',view:null,sel:null,hover:null,xray:false,focus:null,sys:null,labels:(()=>{try{return JSON.parse(localStorage.getItem('cityCourse.layout')||'{}').labels===true}catch(e){return false}})()};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let three=null;
+let three=null,shadowDirty=true;
 /* ---------------- Visual state ---------------- */
 const SHELL=new Set(['engineBlock','cylinderHead','valveCover','timingChain','oilPan','exhaustManifold','intakeManifold','transmission']);
 function activeSet(){return state.sys?new Set(PARTS.filter(p=>p.sys===state.sys).map(p=>p.id)):state.focus}
 function applyVisual(){
   if(!three)return;needDraw();const T=three;T.pick.length=0;const fs=activeSet();
   for(const p of PARTS){const o=T.partObj[p.id];if(!o)continue;
-    const inF=!fs||fs.has(p.id);let f=inF?1:0.07;
+    const inF=!fs||fs.has(p.id);let f=inF?1:0.05;
     if(state.xray&&SHELL.has(p.id))f=inF?0.16:0.05;
     const sel=state.sel===p.id,hov=state.hover===p.id;
-    for(const m of o.meshes){const intl=p.internal||m.userData.internal;m.visible=(intl?state.xray:true)&&(!p.carOnly||state.car);
-      const mf=(state.xray&&m.userData.xshell)?(inF?0.16:0.05):f,b=m.userData.base,mt=m.material,op=b.op*mf,tr=b.tr||op<0.999;
-      mt.opacity=op;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}mt.depthWrite=op>0.5;m.castShadow=op>0.5&&!(mt.isMeshBasicMaterial);
-      if(mt.emissive){if(sel){mt.emissive.setHex(0xff4a1f);mt.emissiveIntensity=0.55}else if(hov){mt.emissive.setHex(0x5f9bff);mt.emissiveIntensity=0.4}else{mt.emissive.copy(b.em);mt.emissiveIntensity=b.ei}}
+    for(const m of o.meshes){const intl=p.internal||m.userData.internal;m.visible=(intl?state.xray&&inF:true)&&(!p.carOnly||state.car);
+      const mf=(state.xray&&m.userData.xshell)?(inF?0.16:0.05):f,b=m.userData.base,mt=m.userData.mat,op=b.op*mf,tr=b.tr||op<0.999;
+      m.material=mf<=0.05?T.ghostM:mt; // parts out of focus: one cheap shared outline material
+      mt.opacity=op;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}mt.depthWrite=op>0.5;m.castShadow=op>0.5&&!mt.isMeshBasicMaterial&&!m.userData.ns;m.receiveShadow=op>0.5;
+      if(mt.emissive){if(sel){mt.emissive.setHex(0xff3a12);mt.emissiveIntensity=0.32}else if(hov){mt.emissive.setHex(0x5f9bff);mt.emissiveIntensity=0.4}else{mt.emissive.copy(b.em);mt.emissiveIntensity=b.ei}}
       if(m.visible&&mf>=0.5&&!m.userData.nopick)T.pick.push(m)}}
-  T.fx.visible=state.xray;
+  const bay=(fs||state.sel||state.xray)?0.16:1; // the frame never hides what you're looking at
+  for(const m of T.bayM){m.receiveShadow=bay===1;const mt=m.material,tr=bay<1;mt.opacity=bay;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}mt.depthWrite=!tr;m.castShadow=!tr}
+  shadowDirty=true;T.fx.visible=state.xray&&(!fs||fs.has('pistons')||fs.has('engineBlock')||fs.has('valves')||fs.has('camshaft'));
   $('#hud').style.display=state.xray&&!state.car?'block':'none';
   syncToolbar();rebuildLabels();
 }
 
 /* ---------------- Camera ---------------- */
 let tween=null;
-function flyTo(t,p,dur=900){if(!three)return;stopSpin();tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
-function frame(c,dist){const T=three;const dir=T.camera.position.clone().sub(T.controls.target).normalize();if(dir.y<0.35){dir.y=0.35;dir.normalize()}flyTo(c.clone(),c.clone().add(dir.multiplyScalar(dist)))}
+/* The stock camera distances suit a roughly square view. fit.k moves the camera back when the view is narrow or partly
+   covered by the phone's text sheet; fit.y is how far (px) the picture is shifted up so the subject sits in the clear part. */
+const fit={k:1,v:1,h:1,y:0,yT:0};
+function updateFit(follow){if(!three)return;const v=$('#view'),w=v.clientWidth||1,h=v.clientHeight||1,cover=Math.min(sheetPx()+(isPhone()?$('#drive').offsetHeight:0),h*0.6),ph=isPhone(),top=ph&&!layout.full?44:0,clear=Math.max(120,h-cover-top-(ph?50:0));
+  const k0=fit.k;fit.v=ph&&(isMob()||cover)?h/clear*0.92:1;fit.h=isMob()?0.9*h/w:Math.min(1.5,0.8*h/w);fit.k=fitK(1);fit.yT=ph?(cover+50-top)/2:0;limits();
+  if(follow&&Math.abs(fit.k/k0-1)>0.02){const T=three,base=tween?[tween.tt,tween.tp]:[T.controls.target,T.camera.position];flyTo(base[0].clone(),base[1].clone().sub(base[0]).multiplyScalar(fit.k/k0).add(base[0]),340,true)}needDraw()}
+function fitK(m){return Math.max(1,fit.v,fit.h*m)} // m: how wide the subject is (1 = one part, 1.3 = engine bay, 1.5 = whole car)
+function limits(){const T=three;T.scene.fog.near=(state.car?32:14)*fit.k;T.scene.fog.far=(state.car?85:30)*fit.k;T.controls.maxDistance=(state.car?45:16)*fitK(1.5);T.camera.far=80*fit.k}
+function slideView(dt){const d=fit.yT-fit.y,cam=three.camera,w=$('#view').clientWidth,h=$('#view').clientHeight;if(Math.abs(d)<0.5&&fit.vw===w&&fit.vh===h&&fit.y===fit.yT)return;
+  fit.y=Math.abs(d)<0.5?fit.yT:fit.y+d*Math.min(1,dt*11);fit.vw=w;fit.vh=h;if(fit.y)cam.setViewOffset(w,h,0,fit.y,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();needDraw(200)}
+function flyTo(t,p,dur=900,raw,m){if(!three)return;stopSpin();if(!raw){const k=fitK(isMob()?m||(state.car?1.5:1.3):1);if(k!==1)p=p.clone().sub(t).multiplyScalar(k).add(t)}tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
+function frame(c,dist){const T=three;const dir=T.camera.position.clone().sub(T.controls.target).normalize();if(dir.y<0.35){dir.y=0.35;dir.normalize()}flyTo(c.clone(),c.clone().add(dir.multiplyScalar(dist)),900,false,1.05)}
 function focusPart(id){if(!three)return;const o=three.partObj[id];frame(o.c,Math.min(9,Math.max(2.4,o.r*2.6)))}
 function frameSet(ids){if(!three||!ids.length)return;const b=new THREE.Box3();ids.forEach(id=>{const o=three.partObj[id];if(o){b.expandByPoint(o.c.clone().addScalar(o.r*0.6));b.expandByPoint(o.c.clone().addScalar(-o.r*0.6))}});const c=new THREE.Vector3(),s=new THREE.Vector3();b.getCenter(c);b.getSize(s);frame(c,Math.min(state.car?34:12,Math.max(3,s.length()*1.55)))}
 function resetView(){if(!three)return;if(state.car)flyTo(new THREE.Vector3(...CAMS.carHome[0]),new THREE.Vector3(...CAMS.carHome[1]));else flyTo(three.HOME.t.clone(),three.HOME.p.clone())}
-function setCar(on){state.car=!!on;if(!three)return;const T=three;T.carBody.visible=state.car;T.scene.fog.near=state.car?32:14;T.scene.fog.far=state.car?85:30;T.controls.maxDistance=state.car?45:16;
+function setCar(on){state.car=!!on;if(!three)return;const T=three;T.carBody.visible=state.car;limits();
   const c=T.sun.shadow.camera,b=state.car?13:5;c.left=-b;c.right=b;c.top=b;c.bottom=-b;c.far=state.car?60:25;c.updateProjectionMatrix();
   T.sun.position.set(4,state.car?16:9,state.car?-1:5);T.sun.target.position.set(0,0,state.car?-7:0);T.sun.target.updateMatrixWorld();syncToolbar()}
 function setSteer(v){sim.steerT=Math.max(-1,Math.min(1,v));const a=$('#steerIn');if(a)a.value=Math.round(sim.steerT*100);const b=document.getElementById('steerL');if(b)b.value=Math.round(sim.steerT*100)}
@@ -61,7 +74,7 @@ function driveState(v,thr){const wr=v*1000/60/TYRE,out=wr*FD,coast=thr<=0.02,tar
   return {wr,i,tur,eng,lock:v>=0.5&&eng-tur<25}}
 function setDrive(on,o){const d=sim.drive;d.on=!!on;if(o){if('v' in o)d.v=o.v;if('thr' in o)d.thr=o.thr;d.auto=o.auto?Object.assign({},o.auto):null}
   if(on){sim.running=!reduce;sim.step=null;sim.ds=driveState(d.v,d.thr)}
-  document.body.classList.toggle('drv',d.on);$('#drive').style.display=d.on?'block':'none';syncToolbar();syncDrive();readouts()}
+  document.body.classList.toggle('drv',d.on);$('#drive').style.display=d.on?'block':'none';if(isPhone()&&three){if(isMob()&&d.on&&sheet.at!=='peek'){setSheet('peek');sheet.auto=true}else if(!d.on&&sheet.auto)setSheet('half');else updateFit(true)}syncToolbar();syncDrive();readouts()}
 function syncDrive(){document.querySelectorAll('#thrBtns button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.thr-sim.drive.thr)<1e-6))}
 function readouts(){const d=sim.drive;if(!d.on)return;const s=sim.ds||driveState(d.v,d.thr);
   $('#rEng').textContent=(Math.round(s.eng/10)*10).toLocaleString('en-IN')+' rpm';const bar=$('#rEngBar');bar.style.width=Math.min(100,s.eng/7000*100)+'%';bar.style.background=s.eng>6000?'#ff5a4c':'#ff8a3d';
@@ -120,7 +133,7 @@ function updateEngine(){
   T.rSprings.forEach(sp=>{const h=sp.sd>0?hL:hR;sp.m.position.y=-0.05+h;sp.m.scale.y=1.25-h});
   T.beamG.rotation.z=(hL-hR)/5.6;T.beamG.position.y=-0.2+(hL+hR)/2;
   T.bDia.position.z=-1.9+0.07*sim.brake;T.mcPis.position.z=-1.6+0.08*sim.brake;
-  if(!glowing('catConverter')){const cm=T.catCore.material;cm.emissive.setHex(0xff5a00);cm.emissiveIntensity=go?Math.max(0,Math.min(0.55,(sim.temp-35)/90)):0}
+  if(!glowing('catConverter')){const cm=T.catCore.userData.mat;cm.emissive.setHex(0xff5a00);cm.emissiveIntensity=go?Math.max(0,Math.min(0.55,(sim.temp-35)/90)):0}
 }
 function updateHUD(){
   const deg=sim.theta*180/Math.PI;let h='';
@@ -155,13 +168,13 @@ function makeLabel(id){const p=P[id],d=document.createElement('div');d.className
 const ORIENT=[['Front of car (grille)',[0,0.05,2.75]],['Firewall · cabin behind',[0,1.68,-2.2]]];
 const orientEls=ORIENT.map(([t])=>{const d=document.createElement('div');d.className='lbl o';d.textContent=t;$('#labels').appendChild(d);return d});
 function placeLabels(){
-  const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV,cam=T.camera.position;
+  if(!state.labels&&!orb.piv)return;const T=three,w=T.renderer.domElement.clientWidth,h=T.renderer.domElement.clientHeight,v=tmpV,cam=T.camera.position;
   const proj=(x,y,z)=>{v.set(x,y,z).project(T.camera);return(v.z>1||v.z<-1)?null:[(v.x*0.5+0.5)*w,(-v.y*0.5+0.5)*h]};
   const place=(el,p)=>{if(!p){el.style.visibility='hidden';return}el.style.visibility='visible';el.style.left=p[0]+'px';el.style.top=p[1]+'px'};
   // Selected part first, then nearest first; a label that would overlap one already placed is hidden.
   const boxes=[],order=lblIds.map(id=>{const o=T.partObj[id];return{id,o,d:id===state.sel?-1:cam.distanceToSquared(o.c)}}).sort((a,b)=>a.d-b.d);
   for(const{id,o}of order){const el=lblEls[id];el.style.display='flex';const p=proj(o.c.x,o.c.y+Math.min(0.5,o.r*0.35),o.c.z);
-    if(p&&(p[0]<0||p[0]>w||p[1]<0||p[1]>h)){el.style.visibility='hidden';continue} // anchor off screen
+    if(p&&(p[0]<0||p[0]>w||p[1]<0||p[1]>h-(isMob()?sheetPx()+50:0))){el.style.visibility='hidden';continue} // anchor off screen
     if(p){if(!el._w){el._w=el.offsetWidth;el._h=el.offsetHeight}
       p[0]=Math.max(el._w/2+4,Math.min(w-el._w/2-4,p[0]));p[1]=Math.max(el._h+10,p[1]); // keep the whole label inside the view
       const b=[p[0]-el._w/2-2,p[1]-el._h-8,p[0]+el._w/2+2,p[1]-4];
@@ -203,14 +216,36 @@ $('#bReset').addEventListener('click',()=>{state.sys=null;state.focus=null;apply
 /* ---------------- Layout: collapsible lessons/details, full 3D view ---------------- */
 const layout={nav:true,panel:true,full:false};
 try{const v=JSON.parse(localStorage.getItem('cityCourse.layout')||'{}');layout.nav=v.nav!==false;layout.panel=v.panel!==false}catch(e){}
-const wide=matchMedia('(min-width:901px)');
-function panelHidden(){return layout.full||(!layout.panel&&wide.matches)}
+/* Phones: the text lives in a bottom sheet with three heights (peek, half, full); see .mob in index.html. */
+function isMob(){return document.documentElement.classList.contains('mob')}
+const isPhone=()=>isMob()||document.documentElement.classList.contains('mobl');
+const sheet={at:'half',px:0,drag:null};
+function sheetSize(at){const h=$('.app').clientHeight||600,bar=$('#sheetBar').offsetHeight||76;return at==='peek'?bar+Math.min(16,safeBottom()):at==='full'?h-8:Math.round(Math.max(240,h*0.46))}
+let _sb=null;function safeBottom(){if(_sb===null){const d=document.createElement('div');d.style.cssText='position:fixed;height:env(safe-area-inset-bottom);visibility:hidden';document.body.appendChild(d);_sb=d.offsetHeight;d.remove()}return _sb}
+function sheetPx(){return isMob()&&!layout.full?sheet.px:0}
+function setSheet(at){if(at){sheet.at=at;sheet.auto=false}if(!isPhone()){document.body.style.removeProperty('--sheet');return}
+  sheet.px=isMob()?sheetSize(sheet.at):0;document.body.style.setProperty('--sheet',(layout.full?0:sheet.px)+'px');document.body.style.setProperty('--bar',$('#sheetBar').offsetHeight+'px');
+  $('#panel').classList.toggle('peek',sheet.at==='peek');if(sheet.at==='peek')$('#panel').scrollTop=0;updateFit(true)}
+function sheetTitle(){const v=state.view;if(!v)return;const p=v.type==='part'&&P[v.id],l=L[state.lesson],b=$('#sTitle b'),s=$('#sTitle small');
+  b.textContent=p?p.name:l.t;s.textContent=p?p.tag:`Module ${l.m+1}: ${MODS[l.m]} · lesson ${l.i+1} of ${LESSONS.length}`;$('#sPrev').disabled=!p&&l.i===0;$('#sNext').disabled=!p&&l.i===LESSONS.length-1}
+/* ‹ and ›: the neighbouring part (within the lit-up set, if there is one) or lesson */
+function sheetStep(d){const v=state.view;if(v.type==='part'){const fs=activeSet(),ids=PARTS.map(p=>p.id).filter(id=>fs?fs.has(id):state.car||!P[id].carOnly);const i=ids.indexOf(v.id);openPart(ids[(i+d+ids.length)%ids.length]);$('#panel').scrollTop=0}
+  else{const l=LESSONS[L[state.lesson].i+d];if(l)openLesson(l.id)}}
+$('#sPrev').addEventListener('click',()=>sheetStep(-1));$('#sNext').addEventListener('click',()=>sheetStep(1));
+$('#sTitle').addEventListener('click',()=>{if(sheet.moved)return;setSheet(sheet.at==='peek'?'half':sheet.at==='half'?'full':'half')});
+{const bar=$('#sheetBar');bar.addEventListener('pointerdown',e=>{if(!isMob())return;sheet.moved=false;sheet.drag={id:e.pointerId,y:e.clientY,h:sheet.px,t:performance.now(),ly:e.clientY,v:0}});
+  window.addEventListener('pointermove',e=>{const d=sheet.drag;if(!d||e.pointerId!==d.id)return;if(!sheet.moved){if(Math.abs(e.clientY-d.y)<6)return;sheet.moved=true;document.body.classList.add('drag');$('#panel').classList.remove('peek')}
+    const now=performance.now();d.v=0.6*d.v+0.4*(e.clientY-d.ly)/Math.max(8,now-d.t);d.t=now;d.ly=e.clientY;sheet.px=Math.max(sheetSize('peek'),Math.min(sheetSize('full'),d.h+d.y-e.clientY));document.body.style.setProperty('--sheet',sheet.px+'px')});
+  const up=e=>{const d=sheet.drag;if(!d||e.pointerId!==d.id)return;sheet.drag=null;document.body.classList.remove('drag');if(!sheet.moved)return;const y=sheet.px-d.v*180,S=['peek','half','full'];S.sort((a,b)=>Math.abs(sheetSize(a)-y)-Math.abs(sheetSize(b)-y));setSheet(S[0]);setTimeout(()=>{sheet.moved=false},60)};
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}
+function menu(on){document.body.classList.toggle('menu',on);if(on){const c=$('#course .les.on')||[...document.querySelectorAll('#course .les')][L[state.lesson].i];if(c)c.scrollIntoView({block:'center'})}}
+$('#mMenu').addEventListener('click',()=>menu(!document.body.classList.contains('menu')));$('#scrim').addEventListener('click',()=>menu(false));
 function applyLayout(){const b=document.body;b.classList.toggle('no-nav',!layout.nav);b.classList.toggle('no-panel',!layout.panel);b.classList.toggle('full',layout.full);
   const set=(el,txt,lab)=>{el.textContent=txt;el.title=lab;el.setAttribute('aria-label',lab)};
   set($('#tNav'),layout.nav?'«':'»',layout.nav?'Hide lessons':'Show lessons');set($('#tPanel'),layout.panel?'»':'«',layout.panel?'Hide details':'Show details');
   $('#tNav').hidden=$('#tPanel').hidden=layout.full;
   const f=$('#bFull');f.classList.toggle('on',layout.full);f.setAttribute('aria-pressed',layout.full);f.textContent=layout.full?'Exit full view':'⛶ Full view';
-  saveLayout();if(three)rebuildLabels()}
+  saveLayout();setSheet();if(three)rebuildLabels()}
 function saveLayout(){try{localStorage.setItem('cityCourse.layout',JSON.stringify({nav:layout.nav,panel:layout.panel,labels:state.labels}))}catch(e){}}
 $('#tNav').addEventListener('click',()=>{layout.nav=!layout.nav;applyLayout()});
 $('#tPanel').addEventListener('click',()=>{layout.panel=!layout.panel;applyLayout()});
@@ -221,9 +256,9 @@ function renderNav(){
   let h='';MODS.forEach((m,mi)=>{h+=`<div class="mod"><h3>${mi+1} · ${m}</h3>`;
     LESSONS.filter(l=>l.m===mi).forEach(l=>{h+=`<button class="les${prog.done[l.id]?' done':''}${state.lesson===l.id&&state.view&&state.view.type==='lesson'?' on':''}" data-lesson="${l.id}"><b>${prog.done[l.id]?'✓':l.i+1}</b><span>${l.t}</span></button>`});h+='</div>'});
   $('#course').innerHTML=h;
-  const on=$('#course .les.on');if(on&&matchMedia('(max-width:900px)').matches)on.scrollIntoView({inline:'center',block:'nearest'});
+  sheetTitle();
 }
-$('#course').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)openLesson(b.dataset.lesson)});
+$('#course').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b){menu(false);openLesson(b.dataset.lesson);if(isMob()&&sheet.at==='peek')setSheet('half')}});
 
 /* ---------------- Lessons ---------------- */
 function partChips(ids){return `<div class="pchips">${ids.map(id=>`<button class="pc${prog.seen[id]?' seen':''}" data-part="${id}" style="--c:${SYS[P[id].sys].c}"><i></i>${P[id].name}</button>`).join('')}</div>`}
@@ -232,7 +267,7 @@ function quizHTML(key,p){const sh=shuffled(key,p.q.o.length),ans=key.startsWith(
   sh.forEach(oi=>{let c='';if(ans!==undefined){if(oi===0)c=' ok';else if(oi===ans)c=' bad'}h+=`<button class="opt${c}" data-q="${key}" data-o="${oi}"${ans!==undefined?' disabled':''}>${p.q.o[oi]}</button>`});
   if(ans!==undefined)h+=`<p class="exp"><b>${ans===0?'Correct.':'Not quite.'}</b> ${p.q.e}</p>`;return h}
 function applyScene(s){
-  state.xray=!!s.xray;state.quiet=!!s.quiet;state.dummy=!!s.dummy;resetCrash();state.wl=new Set();state.wlFlash=null;state.wlSel=null;state.quizW=null;state.flows=!!s.flows;state.flowSel=(typeof s.flows==='string'||Array.isArray(s.flows))?s.flows:null;sim.steerT=0;sim.absOn=false;setCar(!!s.car);sim.start=null;sim.fire=true;sim.pin=0;caption('');state.focus=s.focus?new Set(s.focus):null;state.sys=s.sys||null;$('#bLab').classList.toggle('nudge',!!s.labels&&!state.labels);state.sel=null;
+  state.xray=!!s.xray;state.quiet=!!s.quiet;state.dummy=!!s.dummy;resetCrash();state.wl=new Set();state.wlFlash=null;state.wlSel=null;state.quizW=null;state.flows=!!s.flows;state.flowSel=(typeof s.flows==='string'||Array.isArray(s.flows))?s.flows:null;setSteer(0);sim.absOn=false;setCar(!!s.car);sim.start=null;sim.fire=true;sim.pin=0;caption('');state.focus=s.focus?new Set(s.focus):null;state.sys=s.sys||null;$('#bLab').classList.toggle('nudge',!!s.labels&&!state.labels);state.sel=null;
   setDrive(!!s.drive,s.drive||null);flowLegend();
   if('run' in s)setRunning(s.run&&!reduce);if(s.speed)setSpeed(s.speed);
   applyVisual();
@@ -277,6 +312,7 @@ ${step(3,'Switch off','Pause the engine. MAP now reads outside air pressure (abo
   if(l.extra==='final'){let sc=0,n=0;h+=FINAL.map((pid,i)=>{const k='fq'+i;if(prog.fq[k]!==undefined){n++;if(prog.fq[k]===0)sc++}return `<div class="quiz"><h4>Question ${i+1}</h4>${quizHTML(k,P[pid])}</div>`}).join('');
     if(n===FINAL.length)h+=`<div class="quiz"><div class="score">${sc} / ${FINAL.length}</div><p>${sc>=Math.ceil(FINAL.length*0.55)?'Excellent. You know your way around the engine bay.':sc>=Math.ceil(FINAL.length*0.4)?'Solid. Revisit the lessons for the ones you missed.':'Good start. Work back through the part levels and try again.'}</p><button class="btn" data-act="retry">Retake quiz</button></div>`}
   if(l.levels){const lt=Math.min(state.ltab||0,l.levels.length-1);h+=`<div class="depth" role="tablist">${l.levels.map((x,i)=>`<button role="tab" aria-selected="${i===lt}" class="${i===lt?'on':''}" data-ltab="${i}">${x.t}</button>`).join('')}</div><div class="lvl">${l.levels[lt].h}${lt<l.levels.length-1?`<button class="btn deeper" data-act="ldeeper">Go deeper: ${l.levels[lt+1].t.replace(/^\d · /,'')} ↓</button>`:''}</div>`}
+  if(MORE[id])h+=`<h4>Go deeper</h4>`+MORE[id].map(([t,x])=>`<details class="more"><summary>${t}</summary><div>${x}</div></details>`).join('');
   if(l.parts)h=h+`<h4>Parts in this lesson</h4>`+partChips(l.parts);
   h+=`<div class="nav2">${l.i>0?`<button class="btn" data-act="prev">← Previous</button>`:''}<button class="btn pri" data-act="next">${l.i<LESSONS.length-1?'Mark complete & continue →':'Mark course complete ✓'}</button></div>`;
   $('#pin').innerHTML=h;$('#panel').scrollTop=0;
@@ -293,9 +329,10 @@ function drawCVT(t){
 
 function relesson(){const p=$('#panel'),st=p.scrollTop,ws=window.scrollY;openLesson(state.lesson,true);p.scrollTop=st;window.scrollTo(0,ws);const sc=document.querySelector('#scTxt');if(sc&&sim.lastSc)sc.innerHTML=SCN[sim.lastSc][1]}
 /* ---------------- Part view ---------------- */
-const TABS=['1 · Basics','2 · How it works','3 · Deep dive','This car','Care'];
-const TF=['b','h','d','c','k'];
-const NEXT=['Go deeper: how it works ↓','Go deeper: the deep dive ↓','See it on this car →','How to look after it →',null];
+const TABS=['1 · Basics','2 · How it works','3 · Deep dive','4 · Insights','This car','Care'];
+const TF=['b','h','d','i','c','k'];
+const INSH=[['y','Why it\'s built this way'],['n','Put a number on it'],['m','Common mix-up'],['c','How a mechanic checks it']];
+const NEXT=['Go deeper: how it works ↓','Go deeper: the deep dive ↓','Go deeper: insights ↓','See it on this car →','How to look after it →',null];
 function openPart(id,tab=0){
   const p=P[id];if(!p)return;
   if(p.internal&&!state.xray)state.xray=true;
@@ -307,18 +344,19 @@ function openPart(id,tab=0){
 function renderPart(){
   const v=state.view,p=P[v.id],l=L[state.lesson],sc=SYS[p.sys].c;
   const rel=PARTS.filter(x=>x.sys===p.sys&&x.id!==p.id).map(x=>x.id);
-  let gauge='';for(let i=0;i<3;i++)gauge+=`<s class="${i<=Math.min(v.tab,2)?'f':''}"></s>`;
+  let gauge='';for(let i=0;i<4;i++)gauge+=`<s class="${i<=Math.min(v.tab,3)?'f':''}"></s>`;
   let h=`<button class="back" data-act="back">← Back to lesson: ${l.t}</button>
   <p class="eyebrow" style="--c:${sc}"><i></i>${SYS[p.sys].n}${p.internal?' · inside the engine (X-ray)':''}</p>
   <h2>${p.name}</h2><p class="tag">${p.tag}</p>
   ${p.g?`<div class="glance" style="--c:${sc}"><h4>At a glance</h4><dl>${[['w','Where it sits'],['m','Made of'],['f','What goes wrong'],['s','Warning signs']].map(([k,t])=>`<dt>${t}</dt><dd>${p.g[k]}</dd>`).join('')}</dl></div>`:''}
   <div class="depth" role="tablist">${TABS.map((t,i)=>`<button role="tab" aria-selected="${i===v.tab}" class="${i===v.tab?'on':''}" data-tab="${i}">${t}</button>`).join('')}</div>
-  <div class="lvl">${v.tab<3?`<div class="gauge">Depth ${gauge}</div>`:''}${[].concat(p[TF[v.tab]]).map(t=>`<p>${t}</p>`).join('')}
+  <div class="lvl">${v.tab<4?`<div class="gauge">Depth ${gauge}</div>`:''}${TF[v.tab]==='i'?INSH.map(([k,t])=>`<div class="ins" style="--c:${sc}"><h4>${t}</h4><p>${p.i[k]}</p></div>`).join(''):[].concat(p[TF[v.tab]]).map(t=>`<p>${t}</p>`).join('')}
   ${NEXT[v.tab]?`<button class="btn deeper" data-act="deeper">${NEXT[v.tab]}</button>`:''}</div>
   ${p.act?`<div class="ctl">${p.act.map(([a,t])=>`<button class="btn pri" data-act="${a}">${t}</button>`).join('')}</div>`:''}
   <div class="quiz"><h4>Quick check</h4>${quizHTML(p.id,p)}</div>`;
   if(rel.length)h+=`<h4>Also in ${SYS[p.sys].n.toLowerCase()}</h4>`+partChips(rel);
   $('#pin').innerHTML=h;
+  const d=$('#pin .depth'),on=d&&d.querySelector('.on');if(on)d.scrollLeft=on.offsetLeft-d.offsetLeft-40; // six tabs don't fit a phone
 }
 
 /* ---------------- Panel events ---------------- */
@@ -333,7 +371,7 @@ $('#panel').addEventListener('click',e=>{
   if(t.dataset.q){const k=t.dataset.q,o=+t.dataset.o;if(k.startsWith('fq')){prog.fq[k]=o;save();openLesson(state.lesson,true)}else{prog.quiz[k]=o;save();renderPart()}return}
   if(t.dataset.chk!==undefined){prog.check[t.dataset.chk]=t.checked;save();return}
   const a=t.dataset.act;if(!a)return;
-  if(a==='deeper'){state.view.tab=Math.min(4,state.view.tab+1);renderPart();return}
+  if(a==='deeper'){state.view.tab=Math.min(TABS.length-1,state.view.tab+1);renderPart();return}
   if(a==='back'){openLesson(state.lesson);return}
   if(a==='play'){setRunning(!sim.running);if(sim.running&&!state.xray){state.xray=true;applyVisual()}return}
   if(a==='step'){stepStroke();return}
@@ -427,7 +465,7 @@ function initInteraction(){
     last=null;
   };
 }
-function resize(){if(!three)return;const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;setPixelRatio(w,h);three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix();needDraw()}
+function resize(){if(!three)return;const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;setPixelRatio(w,h);three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix();updateFit(true);needDraw()}
 
 /* ---------------- Start sequence, warm-up, flows, ECU ---------------- */
 const CAPS=[[0,'Key to START: the solenoid pushes the starter pinion into the flywheel ring gear.'],[0.5,'The starter cranks the engine. Crank and cam sensors tell the ECU where each piston is.'],[1.9,'Injectors spray, plugs spark: the engine fires and runs on its own.'],[2.7,'Pinion springs back. Idle settles and the alternator takes over charging.']];
@@ -524,12 +562,12 @@ function hvRead(){const el=document.getElementById('hvOut');if(!el)return;const 
   el.innerHTML=rows.map(r=>`<div class="er"><em>${r[0]}</em><b>${r[1]}</b></div>`).join('')}
 const CRASHCAPS=[[0,'Approaching the barrier (slow motion).'],[0.6,'0 ms · Impact. The yellow front crumple zone starts to fold, absorbing energy.'],[1.0,'≈15 ms · Crash sensors and the airbag unit decide this crash is serious enough.'],[1.4,'≈20 ms · Seatbelt pretensioners fire, pulling the slack out of the belts.'],[1.8,'≈30 ms · Airbags fully inflated, before the occupant reaches them.'],[2.6,'≈60 ms · The occupant moves into the bag; the belt\'s load limiter gives a little.'],[4.2,'≈100 ms · The bags vent and deflate. The red safety cage has kept its shape.']];
 function startCrash(){resetCrash();cab.crash={t0:performance.now(),ci:-1};three.barrier.visible=true}
-function resetCrash(){cab.crash=null;if(!three)return;const T=three;T.crumpleF.scale.z=1;T.bags.forEach(b=>b.scale.setScalar(0.001));T.dummyG.rotation.x=0;T.barrier.position.z=7;T.barrier.visible=!!state.dummy&&state.car;
+function resetCrash(){cab.crash=null;if(!three)return;const T=three;T.crumpleF.scale.z=1;T.carBody.userData.nose.value=1;T.bags.forEach(b=>b.scale.setScalar(0.001));T.dummyG.rotation.x=0;T.barrier.position.z=7;T.barrier.visible=!!state.dummy&&state.car;
   T.srsM.emissiveIntensity=0;T.beltM.emissiveIntensity=0;caption('')}
 const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
 function updateCabin(now,dt){const T=three,go=sim.running||!!sim.start;
   T.blower.rotation.y+=dt*(go?cab.fan:0)*5;T.blendDoor.rotation.z=(cab.temp-0.5)*1.3;T.recircDoor.rotation.z=cab.rc?-0.85:0;
-  if(!glowing('hvacUnit')){const em=T.evapMesh.material;em.emissive.setHex(0x2a6bff);em.emissiveIntensity=(cab.ac&&go)?0.6:0}
+  if(!glowing('hvacUnit')){const em=T.evapMesh.userData.mat;em.emissive.setHex(0x2a6bff);em.emissiveIntensity=(cab.ac&&go)?0.6:0}
   const brk=Math.max(sim.brake,cab.footB),lm=cab.lm,blink=Math.floor(now/400)%2===0,L=T.lamps;
   if(!glowing('lights')){L.hm.emissive.setHex(0xfff0c0);L.hm.emissiveIntensity=lm==='off'?0.03:lm==='park'?0.3:lm==='low'?1.1:1.6;
     L.tm.emissive.setHex(0xff2a1a);L.tm.emissiveIntensity=Math.max(lm==='off'?0.08:0.5,brk>0.2?1.8:0);
@@ -541,7 +579,7 @@ function updateCabin(now,dt){const T=three,go=sim.running||!!sim.start;
   T.dummyG.visible=state.car&&!!state.dummy;
   if(!cab.crash)T.barrier.visible=state.car&&!!state.dummy;
   if(cab.crash){const e=(now-cab.crash.t0)/1000,e0=e-0.6;let ci=0;CRASHCAPS.forEach((c,i)=>{if(e>=c[0])ci=i});if(ci!==cab.crash.ci){cab.crash.ci=ci;caption(CRASHCAPS[ci][1])}
-    const crush=0.42*sm(0,1.6,e0);T.crumpleF.scale.z=1-crush;const bump=-1.4+4.25*(1-crush)+0.51;T.barrier.position.z=e0<0?bump+(-e0)*6:bump;
+    const crush=0.42*sm(0,1.6,e0);T.crumpleF.scale.z=1-crush;const bump=-1.4+4.25*(1-crush)+0.51;T.barrier.position.z=e0<0?bump+(-e0)*6:bump;T.carBody.userData.nose.value=Math.min(1,(T.barrier.position.z-0.42)/3.3);
     T.srsM.emissiveIntensity=(e0>0.35&&e0<1.4&&Math.floor(now/120)%2)?1.4:0;T.beltM.emissiveIntensity=e0>0.75?0.9:0;
     const inf=sm(1.1,1.45,e0)*(1-0.45*sm(3.4,5.0,e0));T.bags.forEach(b=>{const sc=b.userData.sc;b.scale.set(Math.max(0.001,inf*sc[0]),Math.max(0.001,inf*sc[1]),Math.max(0.001,inf*sc[2]))});
     T.dummyG.rotation.x=0.5*sm(1.5,2.8,e0)*(1-0.7*sm(3.6,5.2,e0))-0.05*sm(0.75,1.0,e0);
@@ -564,19 +602,19 @@ function drawCluster(now){const T=three,c=T.clusterCv.getContext('2d'),W=512,H=2
   c.fillStyle='#e9edf1';c.font='800 18px Barlow,sans-serif';c.textAlign='center';c.fillText(sim.drive.on?'D':'P',256,188);T.clusterTx.needsUpdate=true}
 
 /* ---------------- Performance: quality tiers and drawing only when needed ----------------
-   Tier 0 is full quality. Weak devices (touch, few CPU cores) start at tier 1. While things move, the
+   Tier 0 is full quality. Android phones and machines with few CPU cores start at tier 1. While things move, the
    frame rate is sampled; if it stays under ~40 fps the tier steps down one level. Each step must then prove
    itself: if frames aren't at least 15% faster (as on a browser capped at 30 fps), the step is undone and
    sampling stops for the visit.
    Render size is also capped at about 3.5 million pixels, so a big full-screen window doesn't overload the GPU. */
-const QUALITY=[{pr:1.5,shadow:2048},{pr:1.25,shadow:1024},{pr:1,shadow:1024},{pr:0.85,shadow:0}];
-const perf={prev:0,done:false,tier:(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4)?1:0,n:0,sum:0,hold:0,lastDraw:0,kick:0,camP:null,camT:null};
+const QUALITY=[{pr:2,shadow:2048},{pr:1.5,shadow:1024},{pr:1.25,shadow:1024},{pr:1,shadow:1024},{pr:0.85,shadow:0}];
+const perf={prev:0,done:false,tier:(!/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&(matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4))?1:0,n:0,sum:0,hold:0,lastDraw:0,lastShadow:0,kick:0,camP:null,camT:null};
 function setPixelRatio(w,h){const q=QUALITY[perf.tier],pr=Math.min(devicePixelRatio||1,q.pr,Math.sqrt(3.5e6/Math.max(1,w*h)));if(three.renderer.getPixelRatio()!==pr)three.renderer.setPixelRatio(pr)}
 function applyQuality(){const T=three,q=QUALITY[perf.tier],sun=T.sun;
   if(!q.shadow){if(sun.castShadow){sun.castShadow=false;T.renderer.shadowMap.enabled=false}}
   else{if(!sun.castShadow){sun.castShadow=true;T.renderer.shadowMap.enabled=true}}
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-  resize()}
+  shadowDirty=true;resize()}
 function perfSample(now,dt){if(perf.done||document.visibilityState!=='visible'||dt>0.2||now<perf.hold)return;
   perf.sum+=dt;if(++perf.n<90)return;const avg=perf.sum/perf.n;perf.n=0;perf.sum=0;
   if(perf.prev&&avg>perf.prev*0.85){perf.tier--;perf.done=true;applyQuality();return} // the last step didn't help: undo it
@@ -586,7 +624,8 @@ function perfSample(now,dt){if(perf.done||document.visibilityState!=='visible'||
 function needDraw(ms=1000){perf.kick=Math.max(perf.kick,performance.now()+ms)}
 ['pointerdown','pointermove','wheel','keydown','input','click'].forEach(ev=>window.addEventListener(ev,()=>needDraw(),{passive:true,capture:true}));
 /* Is anything animating? If not, and the camera is still, the frame is skipped (with a 2 fps safety redraw). */
-function sceneBusy(){const d=sim.drive;return !!(tween||orb.spin||orb.id!==null||sim.running||sim.start||sim.step||d.on||sim.bump||state.flows||state.wlFlash||
+function sceneBusy(){return !!(tween||orb.spin||orb.id!==null||modelBusy())}
+function modelBusy(){const d=sim.drive;return !!(sim.running||sim.start||sim.step||d.on||sim.bump||state.flows||state.wlFlash||
   Math.abs(sim.steer-sim.steerT)>1e-3||sim.brake>0.01||cab.wipe>0||cab.wA>0||cab.ind!=='off'||(cab.crash&&!cab.crash.done))}
 function camMoved(){const T=three,p=T.camera.position,t=T.controls.target;
   if(perf.camP&&perf.camP.distanceToSquared(p)<1e-10&&perf.camT.distanceToSquared(t)<1e-10)return false;
@@ -598,7 +637,7 @@ three=build3D();
 if(three){
   upV=new THREE.Vector3(0,1,0);tmpV=new THREE.Vector3();colA=new THREE.Color();colB=new THREE.Color();
   $('#load').style.display='none';
-  perf.hold=performance.now()+4000;applyQuality();
+  three.renderer.shadowMap.autoUpdate=false;perf.hold=performance.now()+4000;applyQuality();
   const ro=new ResizeObserver(resize);ro.observe($('#view'));resize();
   const hover=initInteraction();
   setSpeed(22);updateEngine();
@@ -614,9 +653,12 @@ if(three){
     else if(sim.step){const k=Math.min(1,(now-sim.step.t0)/sim.step.dur);sim.theta=sim.step.from+(sim.step.to-sim.step.from)*ease(k);if(k>=1)sim.step=null}
     else if(sim.running)sim.theta+=sim.speed*2*Math.PI*dt;
     if(sim.running)for(const g of three.fanBlades)g.rotation.z+=dt*(5+sim.speed*3);
-    tickMisc(now,dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();
+    tickMisc(now,dt);slideView(dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();
     const moving=sceneBusy()|camMoved();
-    if(moving||now<perf.kick||now-perf.lastDraw>500){three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD();
+    if(moving||now<perf.kick||now-perf.lastDraw>500){
+      // The shadow map is a second pass over the model: skip it when only the camera moves, and refresh it at ~20 fps while parts turn.
+      if(shadowDirty||now-perf.lastShadow>(modelBusy()?50:450)){three.renderer.shadowMap.needsUpdate=true;perf.lastShadow=now;shadowDirty=false}
+      three.renderer.render(three.scene,three.camera);placeLabels();if(state.xray)updateHUD();
       if(moving&&now-perf.lastDraw<200)perfSample(now,(now-perf.lastDraw)/1000);perf.lastDraw=now}};
   requestAnimationFrame(tick);
 }
@@ -639,7 +681,7 @@ function zoomAbout(Pt,f,anim){const T=three,c=T.controls,dist=T.camera.position.
   const cp=T.camera.position.clone().sub(Pt).multiplyScalar(k).add(Pt),tp=c.target.clone().sub(Pt).multiplyScalar(k).add(Pt);
   // At the closest orbit distance, zooming in keeps travelling towards the point instead of stopping dead (up to 0.6 short of it).
   if(f<1&&dist*f<c.minDistance){const d=Pt.clone().sub(cp),len=d.length(),step=Math.min(dist*(1-f),len-0.6);if(step>0){d.multiplyScalar(step/len);cp.add(d);tp.add(d)}}
-  if(anim)flyTo(tp,cp,420);else{tween=null;T.camera.position.copy(cp);c.target.copy(tp)}}
+  if(anim)flyTo(tp,cp,420,true);else{tween=null;T.camera.position.copy(cp);c.target.copy(tp)}}
 function zoomAtScreen(cx,cy,f,anim){if(three)zoomAbout(pointUnder(cx,cy),f,anim)}
 function focusClose(id){const o=three.partObj[id];if(!o)return;if(state.sel!==id)openPart(id);frame(o.c,Math.max(1.4,o.r*1.5))}
 const BOUND=[-9,9,-1.2,7,-19,8];
@@ -661,3 +703,4 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!three)
 setTimeout(()=>{try{if(!localStorage.getItem('cityCourse.help'))showHelp()}catch(e){}},700);
 
 applyLayout();openLesson(L[prog.last]?prog.last:'l1');
+new ResizeObserver(()=>setSheet()).observe($('.app'));

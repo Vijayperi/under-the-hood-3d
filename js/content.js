@@ -871,7 +871,7 @@ ${step(8,'Fluid on schedule','CVT fluid changes at the specified interval are th
 {id:'o4',m:6,t:'Car myths: true or false?',scene:{cam:'reset'},extra:'myths',
 body:`<p class="tag">Twelve things people often say about cars. Which are true?</p>`},
 {id:'l20',m:6,t:'Final quiz',scene:{cam:'reset'},extra:'final',
-body:`<p class="tag">Eight questions across the whole course. Answer them all to finish.</p>`}
+body:`<p class="tag">Twelve questions across the whole course. Answer them all to finish.</p>`}
 ];
 const L={};LESSONS.forEach((l,i)=>{l.i=i;L[l.id]=l});
 
