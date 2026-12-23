@@ -15,7 +15,7 @@ function f(){h.classList.toggle("mobl",L.matches);h.classList.toggle("mob",P.mat
 <meta name="apple-mobile-web-app-title" content="Under the hood">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#121417">
-<meta name="description" content="An interactive 3D car course built around a 1.5-litre petrol saloon with a CVT automatic. Explore the engine bay and the whole see-through car: click any part to learn what it does from basics to a deep dive, use X-ray to see inside the engine, CVT, brakes and climate unit, and watch animated flows of air, fuel, coolant, oil, brake fluid and data. Includes a drive simulator, live ECU sensors, steering and suspension demos, a dashboard warning-light trainer and a slow-motion crash test. Like an interactive car mechanics tutorial.">
+<meta name="description" content="An interactive 3D car course built around a 1.5-litre petrol saloon, with a choice of transmissions (CVT, manual, automatic, dual-clutch or automated manual). Explore the engine bay and the whole see-through car: click any part to learn what it does from basics to a deep dive, use X-ray to see inside the engine, transmission, brakes and climate unit, and watch animated flows of air, fuel, coolant, oil, brake fluid and data. Includes a drive simulator, live ECU sensors, steering and suspension demos, a dashboard warning-light trainer and a slow-motion crash test. Like an interactive car mechanics tutorial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -46,7 +46,7 @@ header p{margin:0;color:#a8afb8;font-size:14px}
   <button id="mMenu" type="button" aria-label="Lessons" title="Lessons"><i></i><i></i><i></i></button>
   <div>
     <h1>Under the <span>hood</span></h1>
-    <p>How a car really works, explored through a 1.5-litre i-VTEC petrol saloon with a CVT</p>
+    <p>How a car really works, explored through a 1.5-litre i-VTEC petrol saloon with <span id="hdrBox">a CVT</span></p>
   </div>
   <div class="prog"><span id="progTxt">Course progress</span><div class="meter"><i id="progBar"></i></div></div>
 </header>
@@ -79,6 +79,8 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:30px;border:1px solid #333a44;background:rgba(18,21,26,.82);color:#d7dbe0;font-size:13px;min-height:34px;backdrop-filter:blur(6px)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip.on{background:#eef0f2;color:#111;border-color:#eef0f2}
+.gbx{position:sticky;left:0;z-index:1;border-color:#ff6a3d;background:#1a1d22;font-weight:600;cursor:pointer;padding:0 6px 0 11px}.gbx span{color:#aab1ba;font-weight:500}
+.gbx select{font:inherit;color:#fff;background:#1a1d22;border:0;min-height:32px;cursor:pointer;border-radius:20px}
 .bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:3}
 .tb{display:flex;align-items:center;gap:7px;padding:8px 13px;min-height:42px;border-radius:10px;border:1px solid #333a44;background:rgba(18,21,26,.86);color:#e6e9ed;font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
 .tb.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -139,6 +141,9 @@ nav#course{overflow:auto;background:var(--panel);border-right:1px solid var(--li
 .rb{display:block;height:4px;background:#333a44;border-radius:3px;margin-top:4px;overflow:hidden}
 .rb i{display:block;height:100%;background:#ff8a3d;width:10%}
 #drive p{margin:8px 0 0;color:#8c94a0;font-size:12px}
+#drive [hidden]{display:none!important}#gearBtns button{flex:1 1 0}#gearBtns button:first-child{flex:1.6 1 0}#gearBtns button.auto{border-color:#ff8a3d;color:#ff8a3d}
+#gbMsg{background:#3a2412;border-left:3px solid #ff8a3d;border-radius:6px;padding:6px 8px;font-size:12.5px;line-height:1.35;color:#ffe2c9}
+.cvt .seg{display:flex;gap:6px}.cvt .seg button{flex:1;min-height:42px;border-radius:9px;border:1px solid #333a44;background:#20252c;color:#dfe3e8;font-weight:600}.cvt .seg button.on{background:#ff5a4c;border-color:#ff5a4c;color:#fff}
 body.drv #hud{display:none!important}
 </style>
 <section id="stage" aria-label="3D engine bay">
@@ -158,10 +163,12 @@ body.drv #hud{display:none!important}
   <div id="drive" aria-label="Drive simulator">
     <h3>Drive simulator</h3>
     <div class="seg" id="thrBtns" aria-label="Throttle"><button data-thr="0">Off</button><button data-thr="0.35">Gentle</button><button data-thr="0.6">Normal</button><button data-thr="1">Floor it</button></div>
+    <div class="seg" id="gearBtns" aria-label="Gear" hidden></div>
     <label class="dl">Speed <input type="range" id="dv" min="0" max="120" step="1" value="0"><b id="dvTxt">0 km/h</b></label>
     <label class="dl">Steer <input type="range" id="steerIn" min="-100" max="100" step="1" value="0"><b id="stTxt">0°</b></label>
     <div class="seg"><button data-dr="go">Accelerate to 100</button><button data-dr="lift">Lift off</button><button data-dr="stop">Brake</button></div>
-    <div class="rd"><div><span>Engine</span><b id="rEng">750 rpm</b><i class="rb"><i id="rEngBar"></i></i></div><div><span>CVT ratio</span><b id="rRat">2.50 : 1</b></div><div><span>Converter</span><b id="rTc">Slipping</b></div><div><span>Wheels</span><b id="rWh">0 rpm</b></div></div>
+    <div id="gbMsg" role="status" hidden></div>
+    <div class="rd"><div><span>Engine</span><b id="rEng">750 rpm</b><i class="rb"><i id="rEngBar"></i></i></div><div><span id="lRat">CVT ratio</span><b id="rRat">2.50 : 1</b></div><div><span id="lTc">Converter</span><b id="rTc">Slipping</b></div><div><span>Wheels</span><b id="rWh">0 rpm</b></div></div>
     <p>Illustrative numbers. <span style="color:#ff8a3d">Orange</span> turns with the engine, <span style="color:#6fd46a">green</span> with the wheels.</p>
   </div>
   <div id="tip"></div>
@@ -290,7 +297,7 @@ h4{font-family:"Barlow Condensed";font-size:20px;margin:20px 0 6px}
 :is(.mob,.mobl) :is(.chip,.tb,.spd){backdrop-filter:none;background:rgba(18,21,26,.9)}
 :is(.mob,.mobl) .chip.on{background:#eef0f2}:is(.mob,.mobl) .tb.on{background:var(--red)}
 :is(.mob,.mobl) .chips{top:8px;left:0;right:0;padding:0 10px 4px}
-:is(.mob,.mobl) .chip{min-height:36px;font-size:13.5px}
+:is(.mob,.mobl) .chip{min-height:36px;font-size:13.5px}:is(.mob,.mobl) .gbx{background:#1a1d22}:is(.mob,.mobl) .gbx span{display:none}:is(.mob,.mobl) .gbx select{font-size:16px;min-height:38px}
 :is(.mob,.mobl) .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:0 10px;bottom:calc(var(--sheet,0px) + 10px);transition:bottom .28s;overscroll-behavior-x:contain}
 :is(.mob,.mobl) :is(.bar,.chips)::-webkit-scrollbar{display:none}
 :is(.mob,.mobl) .tb,:is(.mob,.mobl) .spd{flex:none;min-height:44px;padding:8px 13px;font-size:14px;white-space:nowrap}
@@ -331,11 +338,11 @@ h4{font-family:"Barlow Condensed";font-size:20px;margin:20px 0 6px}
 .mobl .edge.r{display:block;top:52px;right:8px;width:40px;height:40px}
 .mobl body.no-panel #stage,.mobl body.full #stage{right:0}.mobl .grab{display:none}
 .mobl body.full .edge.r{display:none}.mobl #sTitle small{-webkit-line-clamp:1;min-height:0}.mobl #sheetBar button{min-height:46px}
-.mobl body:not(.full) #drive :is(.dl:has(#steerIn),.seg:not(#thrBtns)){display:none}
+.mobl body:not(.full) #drive :is(.dl:has(#steerIn),.seg:not(#thrBtns,#gearBtns)){display:none}
 :is(.mob,.mobl) #help{background:#15181c}
 .mobl .chips,.mobl .bar{padding-left:calc(10px + env(safe-area-inset-left))}
 .mobl #hud{left:calc(10px + env(safe-area-inset-left))}
-.mobl #drive{top:auto;bottom:58px;left:calc(8px + env(safe-area-inset-left));right:8px;width:auto;padding:6px 8px;max-height:calc(100% - 120px);overflow:auto}.mobl #drive .rd{grid-template-columns:repeat(4,minmax(0,1fr))}.mobl .rd b{font-size:12px}
+.mobl #drive{top:auto;bottom:58px;left:calc(8px + env(safe-area-inset-left));right:8px;width:auto;padding:6px 8px;max-height:calc(100% - 120px);overflow:auto}.mobl #drive:has(#gearBtns:not([hidden])) #thrBtns{float:left;width:calc(47% - 4px)}.mobl #gearBtns:not([hidden]){float:right;width:calc(53% - 4px)}.mobl #drive .dl{clear:both;margin:2px 0}.mobl #drive .rd{grid-template-columns:repeat(4,minmax(0,1fr))}.mobl .rd b{font-size:12px}
 :is(.mob,.mobl) body.full .chips{top:calc(8px + env(safe-area-inset-top))}:is(.mob,.mobl) body.full .bar{bottom:calc(12px + env(safe-area-inset-bottom))}:is(.mob,.mobl) body.full .zb{bottom:calc(66px + env(safe-area-inset-bottom))}:is(.mob,.mobl) body.full #hud{top:calc(52px + env(safe-area-inset-top))}
 </style>
 <aside id="panel" aria-label="Lesson and part details"><div id="sheetBar"><span class="grab"></span><button type="button" id="sPrev" aria-label="Previous">‹</button><button type="button" id="sTitle"><b></b><small></small></button><button type="button" id="sNext" aria-label="Next">›</button></div><div class="in" id="pin"></div></aside>
@@ -345,6 +352,7 @@ h4{font-family:"Barlow Condensed";font-size:20px;margin:20px 0 6px}
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="js/content.js"></script>
 <script src="js/insights.js"></script>
+<script src="js/gearboxes.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 </body>

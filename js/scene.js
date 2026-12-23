@@ -105,7 +105,7 @@ function build3D(){
   const xs=o=>{o.traverse(m=>{if(m.isMesh)m.userData.xshell=true});return o};
   const inn=o=>{o.traverse(m=>{if(m.isMesh)m.userData.internal=true});return o};
   /* Gear with tapered teeth standing 0.03 proud of radius r; skip leaves a gap of missing teeth; big gears get lightening holes. */
-  function gearG(r,w,n,m,skip=0){const g=new THREE.Group(),P=[],st=Math.PI*2/n;for(let k=0;k<n;k++){const a=k*st;if(k>=n-skip){P.push([a-0.3*st,r],[a+0.3*st,r]);continue}P.push([a-0.36*st,r],[a-0.19*st,r+0.03],[a+0.19*st,r+0.03],[a+0.36*st,r])}
+  function gearG(r,w,n,m,skip=0,ht=0.03){const g=new THREE.Group(),P=[],st=Math.PI*2/n;for(let k=0;k<n;k++){const a=k*st;if(k>=n-skip){P.push([a-0.3*st,r],[a+0.3*st,r]);continue}P.push([a-0.36*st,r],[a-0.19*st,r+ht],[a+0.19*st,r+ht],[a+0.36*st,r])}
     const holes=[];if(r>0.3)for(let k=0;k<6;k++){const a=k*Math.PI/3;holes.push([Math.sin(a)*r*0.6,Math.cos(a)*r*0.6,r*0.15])}
     g.add(ext(P.map(([a,q])=>[Math.sin(a)*q,Math.cos(a)*q]),w,m,'x',0,0,0,{holes,bev:Math.min(0.006,w*0.2)}));return g}
   function mesh(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;return o}
@@ -160,7 +160,7 @@ function build3D(){
   function fuse(list){const out=[],bins=new Map();
     for(const o of list){if(o.isGroup){const k=fuse(o.children.slice());o.clear();k.forEach(c=>o.add(c));out.push(o);continue}
       if(!o.isMesh||o.userData.dyn||o.userData.nopick||o.children.length){out.push(o);continue}
-      const u=o.userData,key=o.material.uuid+(u.internal?'i':'')+(u.xshell?'x':'')+(u.ns?'n':'');if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}
+      const u=o.userData,key=o.material.uuid+(u.internal?'i':'')+(u.xshell?'x':'')+(u.ns?'n':'')+(u.box||'');if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}
     for(const b of bins.values())out.push(b.length>1?mergeMeshes(b):b[0]);return out}
 
   /* Out-of-focus parts are all drawn with this: unlit, faint face-on, a little brighter at the edges. */
@@ -168,9 +168,12 @@ function build3D(){
     vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
     fragmentShader:'uniform vec3 c;varying vec3 n,v;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,.012+.15*f*f*f);}'});
   const partObj={};const pick=[];
-  function addPart(id,list){const g=new THREE.Group();fuse(list).forEach(o=>g.add(o));scene.add(g);const o={g,meshes:[]};
+  /* Parts that differ between transmissions live in boxObjs[type]; useBox(type) puts one set into partObj and hides the rest.
+     onBox(types, mesh) marks a single mesh that only some transmissions have (paddles, clutch pedal). */
+  const boxObjs={};const onBox=(t,o)=>{o.traverse(m=>{m.userData.box=t});return o};
+  function addPart(id,list,box){const g=new THREE.Group();fuse(list).forEach(o=>g.add(o));scene.add(g);const o={g,meshes:[]};
     g.traverse(m=>{if(m.isMesh){m.userData.part=id;m.userData.mat=m.material;m.userData.base={op:m.material.opacity,tr:m.material.transparent,em:m.material.emissive?m.material.emissive.clone():null,ei:m.material.emissiveIntensity};o.meshes.push(m)}});
-    partObj[id]=o;return g}
+    if(box)(boxObjs[box]=boxObjs[box]||{})[id]=o;else partObj[id]=o;return g}
   const decor=new THREE.Group();scene.add(decor);
   const fx=new THREE.Group();scene.add(fx);fx.visible=false;
 
@@ -367,7 +370,7 @@ function build3D(){
    a.push(turn([[0,-0.17],[0.16,-0.17],[0.18,-0.14],[0.4,-0.1],[0.43,-0.07],[0.43,0.07],[0.4,0.1],[0.18,0.14],[0.16,0.17],[0,0.17]],m,'x',1.62,0,-0.75,36));for(let k=0;k<8;k++){const an=k/8*Math.PI*2,b=box(0.3,0.2,0.02,m,1.62,Math.cos(an)*0.27,-0.75+Math.sin(an)*0.27);b.rotation.x=an;a.push(b)}
    a.push(rbox(0.8,0.1,0.72,0.05,m,1.5,-0.2,-0.12),rbox(0.86,0.03,0.78,0.05,m,1.5,-0.15,-0.12));for(let k=0;k<4;k++)a.push(hex(0.024,0.03,st,'y',1.16+k*0.22,-0.255,0.2));
    a.push(rbox(0.3,0.1,0.22,0.03,bk,1.75,0.84,-0.1),cyl(0.05,0.05,0.12,m,'y',1.25,0.88,0.05),rbox(0.36,0.14,0.26,0.04,m,1.4,0.84,-0.25));
-   addPart('transmission',a)}
+   addPart('transmission',a,'cvt')}
   /* ---- starter ---- */
   const stArm=new THREE.Group(),pinion=new THREE.Group();
   {const m=steel(0x565c64,0.42,0.85),so=steel(0xb6bbc1,0.3),cu=std(0xc87533,0.35,0.8),pg=std(0xb58cff,0.35,0.6),nose=cast(0x9aa0a8,0.45,0.75),st=zinc();
@@ -528,7 +531,7 @@ function build3D(){
    // Wheel faces the driver (towards -z); three spokes, airbag pad, switch pods, paddles behind
    [[0,1],[Math.PI,1],[-Math.PI/2,0]].forEach(([an,wide])=>{const c=Math.cos(an),q=Math.sin(an);const sp=ext(wide?[[0.2,-0.11],[0.7,-0.05],[0.7,0.07],[0.2,0.1]]:[[0.15,-0.15],[0.69,-0.09],[0.69,0.09],[0.15,0.15]],0.05,wide?bk:tr,'z',0,0,0,{round:0.03});sp.rotation.z=an;if(c<-0.5){sp.rotation.z=0;sp.rotation.y=Math.PI}swRot.add(sp)});
    swRot.add(ext([[-0.27,0.17],[0.27,0.17],[0.25,-0.1],[0.15,-0.26],[-0.15,-0.26],[-0.25,-0.1]],0.13,m,'z',0,0,-0.04,{round:0.09,bev:0.03}));
-   [-1,1].forEach(q=>{swRot.add(rbox(0.13,0.11,0.03,0.02,tr,0.38*q,0.02,-0.03));[-0.025,0.025].forEach(y=>swRot.add(box(0.08,0.025,0.02,bk,0.38*q,0.02+y,-0.05)));const p=ext([[0.3,0.06],[0.52,0.14],[0.55,0.32],[0.36,0.2]],0.018,tr,'z',0,0,0.12,{round:0.03});if(q<0)p.rotation.y=Math.PI;swRot.add(p)});
+   [-1,1].forEach(q=>{swRot.add(rbox(0.13,0.11,0.03,0.02,tr,0.38*q,0.02,-0.03));[-0.025,0.025].forEach(y=>swRot.add(box(0.08,0.025,0.02,bk,0.38*q,0.02+y,-0.05)));const p=ext([[0.3,0.06],[0.52,0.14],[0.55,0.32],[0.36,0.2]],0.018,tr,'z',0,0,0.12,{round:0.03});if(q<0)p.rotation.y=Math.PI;swRot.add(onBox('cvt auto dct',p))});
    swRot.add(box(0.05,0.03,0.02,std(0xd8261d,0.5,0.1),0,0.72,-0.06));
    a.push(g);a.push(tube([[-1.7,3.2,-4.65],[-1.7,2.53,-3.31]],0.06,me,6,14),tube([[-1.7,2.53,-3.31],[-1.55,1.25,-2.15]],0.038,me,10,12),tube([[-1.55,1.25,-2.15],[-1.35,-0.1,-1.55]],0.038,me,10,12));
    [[-1.7,2.53,-3.31],[-1.55,1.25,-2.15],[-1.35,-0.1,-1.55]].forEach(p=>{const u=rbox(0.13,0.13,0.13,0.03,me,...p);u.rotation.x=0.6;a.push(u,cyl(0.028,0.028,0.17,mo,'x',...p,12))});
@@ -660,11 +663,12 @@ function build3D(){
   /* CAN network + body control unit */
   {const m=std(0x22d3ee,0.4,0.2);addPart('canBus',[tube(CAN_PATH,0.02,m,160),rbox(0.5,0.3,0.12,0.03,plas(0x3a3f47,0.5),-0.6,1.6,-3.6),rbox(0.4,0.07,0.08,0.012,plas(0xdfe3e8,0.5),-0.6,1.43,-3.6),rbox(0.3,0.12,0.02,0.01,plas(0xdfe3e8,0.5),-0.6,1.62,-3.665)])}
   /* pedals */
-  const brakePedal=new THREE.Group(),accPedal=new THREE.Group();
+  const brakePedal=new THREE.Group(),accPedal=new THREE.Group(),cluPedal=new THREE.Group(); // the driver faces +z, so their right is -x
   {const m=std(0x2b2e33,0.45,0.4),pd=rub(0x16171a),st=steel(0x9ba1a9);
-   brakePedal.position.set(-1.45,1.9,-3.5);brakePedal.add(rail([[0,0.02,0],[0,-0.45,-0.02],[0,-0.98,-0.16]],0.05,0.09,m,8,[0,0,1]),cyl(0.05,0.05,0.16,st,'x',0,0,0,16),rbox(0.38,0.27,0.05,0.05,pd,0,-1.0,-0.2));for(let k=0;k<5;k++)brakePedal.add(box(0.32,0.018,0.02,pd,0,-1.09+k*0.045,-0.23));
-   accPedal.position.set(-0.95,1.6,-3.5);accPedal.add(rail([[0,0.02,0],[0,-0.35,-0.02],[0,-0.75,-0.14]],0.045,0.07,m,8,[0,0,1]),rbox(0.18,0.2,0.14,0.03,m,0,0.02,0.05),rbox(0.22,0.5,0.045,0.05,pd,0,-0.78,-0.18));for(let k=0;k<7;k++)accPedal.add(box(0.17,0.016,0.02,pd,0,-0.96+k*0.06,-0.205));
-   addPart('pedals',[brakePedal,accPedal,tube([[-1.45,1.4,-3.6],[-1.8,1.2,-2.8],[-2.05,1.0,-2.05]],0.02,std(0x9ba1a9,0.35,0.7),16)])}
+   brakePedal.position.set(-1.5,1.9,-3.5);brakePedal.add(rail([[0,0.02,0],[0,-0.45,-0.02],[0,-0.98,-0.16]],0.05,0.09,m,8,[0,0,1]),cyl(0.05,0.05,0.16,st,'x',0,0,0,16),rbox(0.38,0.27,0.05,0.05,pd,0,-1.0,-0.2));for(let k=0;k<5;k++)brakePedal.add(box(0.32,0.018,0.02,pd,0,-1.09+k*0.045,-0.23));
+   accPedal.position.set(-2.05,1.6,-3.5);accPedal.add(rail([[0,0.02,0],[0,-0.35,-0.02],[0,-0.75,-0.14]],0.045,0.07,m,8,[0,0,1]),rbox(0.18,0.2,0.14,0.03,m,0,0.02,0.05),rbox(0.22,0.5,0.045,0.05,pd,0,-0.78,-0.18));for(let k=0;k<7;k++)accPedal.add(box(0.17,0.016,0.02,pd,0,-0.96+k*0.06,-0.205));
+   cluPedal.position.set(-0.98,1.9,-3.5);cluPedal.add(rail([[0,0.02,0],[0,-0.45,-0.02],[0,-0.98,-0.16]],0.05,0.09,m,8,[0,0,1]),cyl(0.05,0.05,0.16,st,'x',0,0,0,16),rbox(0.3,0.27,0.05,0.05,pd,0,-1.0,-0.2));for(let k=0;k<5;k++)cluPedal.add(box(0.25,0.018,0.02,pd,0,-1.09+k*0.045,-0.23));onBox('manual',cluPedal);
+   addPart('pedals',[brakePedal,accPedal,cluPedal,tube([[-1.5,1.4,-3.6],[-1.8,1.2,-2.8],[-2.05,1.0,-2.05]],0.02,std(0x9ba1a9,0.35,0.7),16)])}
   /* body structure: crumple zones + safety cage, as pressed box sections */
   const crumpleF=new THREE.Group();
   {const cg=std(0xe0b01a,0.42,0.45),ca=std(0xc93a34,0.42,0.45),a=[];
@@ -744,7 +748,7 @@ function build3D(){
    {const rg=gearG(0.55,0.03,64,std(0x9aa1a9,0.35,0.75));rg.position.x=-0.14;impG.add(rg)}
    base.add(cyl(0.1,0.1,0.04,st,'x',0,0,0));
    for(let k=0;k<8;k++){const an=k/8*Math.PI*2,b=box(0.03,0.06,0.01,st,0,Math.cos(an)*0.1,Math.sin(an)*0.1);b.rotation.x=an;base.add(b)}
-   base.add(impG);base.add(turG);addPart('torqueConverter',[base])}
+   base.add(impG);base.add(turG);addPart('torqueConverter',[base],'cvt')}
   const PRI={y:YC,z:0},SEC={y:0.38,z:-0.42},PXc=1.35;
   const sheaveGeo=dir=>{const g=new THREE.LatheGeometry([[0.045,0],[0.235,0.09],[0.24,0.105],[0.045,0.125]].map(([r,a])=>new THREE.Vector2(r,a)),40);g.rotateZ(dir>0?-Math.PI/2:Math.PI/2);return g};
   const priG=new THREE.Group(),secG=new THREE.Group(),sheaves=[];let beltMesh=null;
@@ -755,7 +759,7 @@ function build3D(){
        g.add(dyn(sv));sheaves.push({m:sv,dir,w})});
      g.add(cyl(0.045,0.045,0.6,sh,'x',w==='p'?-0.15:0.08,0,0))});
    beltMesh=dyn(mesh(new THREE.BufferGeometry(),bm,PXc,0,0));
-   addPart('cvtPulleys',[priG,secG,beltMesh])}
+   addPart('cvtPulleys',[priG,secG,beltMesh],'cvt')}
   function beltGeo(rp,rs){const pts=[];[[PRI.z,PRI.y,rp],[SEC.z,SEC.y,rs]].forEach(([z,y,r])=>{for(let k=0;k<48;k++){const an=k/48*Math.PI*2;pts.push([z+Math.cos(an)*r,y+Math.sin(an)*r])}});
     const h=hull(pts);return strapGeo(h,0,0.13,0.036,120)}
   /* Sheaves move every frame (cheap); the belt tube is rebuilt at most every 100 ms so the drive sim doesn't allocate geometry each frame. */
@@ -769,7 +773,7 @@ function build3D(){
    ringG.position.set(1.62,0,-0.75);ringG.add(gear(0.37,0.05,40,g1));ringG.add(cyl(0.13,0.13,0.22,ca,'x',0,0,0));
    ringG.add(cyl(0.02,0.02,0.3,ca,'z',0,0,0));[-1,1].forEach(sd=>ringG.add(cyl(0.05,0.035,0.05,ca,'z',0,0,sd*0.16)));
    pinG.position.set(1.62,SEC.y,SEC.z);pinG.add(gear(0.13,0.06,14,g1));
-   addPart('finalDrive',[ringG,pinG])}
+   addPart('finalDrive',[ringG,pinG],'cvt')}
   /* fx: bores + chambers */
   {const bm=new THREE.MeshBasicMaterial({color:0x9fb3c8,transparent:true,opacity:0.12,depthWrite:false,side:THREE.DoubleSide});
    CX.forEach(x=>{fx.add(mesh(new THREE.CylinderGeometry(0.235,0.235,0.85,32,1,true),bm,x,0.62,0));
@@ -778,13 +782,209 @@ function build3D(){
 
   /* centers */
   const tmpB=new THREE.Box3();
-  for(const id in partObj){tmpB.setFromObject(partObj[id].g);const c=new THREE.Vector3(),s=new THREE.Vector3();tmpB.getCenter(c);tmpB.getSize(s);partObj[id].c=c;partObj[id].r=s.length()/2}
+  const measure=objs=>{for(const id in objs){tmpB.setFromObject(objs[id].g);const c=new THREE.Vector3(),s=new THREE.Vector3();tmpB.getCenter(c);tmpB.getSize(s);objs[id].c=c;objs[id].r=s.length()/2}};
+  const setC=(objs,list)=>list.forEach(([id,c,r])=>{objs[id].c.set(c[0],c[1],c[2]);objs[id].r=r});
+  measure(partObj);measure(boxObjs.cvt);
   partObj.pistons.c.set(-0.55,0.7,0);
-  [['torqueConverter',[0.93,0.15,0],0.45],['cvtPulleys',[1.35,0.27,-0.21],0.55],['finalDrive',[1.62,0.15,-0.65],0.5]].forEach(([id,c,r])=>{partObj[id].c.set(c[0],c[1],c[2]);partObj[id].r=r});
+  [['torqueConverter',[0.93,0.15,0],0.45],['cvtPulleys',[1.35,0.27,-0.21],0.55],['finalDrive',[1.62,0.15,-0.65],0.5]].forEach(q=>setC(boxObjs.cvt,[q]));
   [['wheels',[3.3,0,-0.75],1.5],['rearWheels',[3.3,0,-12.25],1.5],['rearSuspension',[0,0.2,-11.8],3],['steeringRack',[0,-0.25,-1.55],2.4],['absUnit',[2.45,0.55,-1.8],0.8],['strut',[2.75,0.9,-0.75],0.8],['driveshafts',[2.2,0,-0.75],1.0],['fans',[1.0,0.92,1.8],0.9]].forEach(([id,c,r])=>{partObj[id].c.set(c[0],c[1],c[2]);partObj[id].r=r});partObj.valves.c.set(-0.55,1.05,0);partObj.camshaft.c.set(-0.55,1.2,0);partObj.crankshaft.c.set(-0.55,0.15,0);
 
+
+  /* ======== Transmissions ========
+     Each type has {dir, tick(sim)}: dir is which way the engine turns so that the wheels roll forwards (every pair of
+     meshing gears reverses the spin, a belt doesn't), tick poses its moving parts. Types other than the CVT are built
+     the first time they're chosen. Input shaft: on the crank axis. Output shaft: SEC. */
+  const BX={cvt:{dir:1,tick(s){impG.rotation.x=-s.theta;turG.rotation.x=priG.rotation.x=-s.tAng;secG.rotation.x=pinG.rotation.x=-s.wAng*2.85;ringG.rotation.x=s.wAng;setRatio(s.drive.on?s.ratio:2.5)}}};
+  const make={};
+  /* A pair of helical gears that really mesh: n1 teeth on the input side at a, n2 on the output side at b ([y,z]).
+     off is the resting angle of the second gear that puts its teeth in the first one's gaps. */
+  function gearPair(n1,n2,a,b,x,w,m1,m2,hand=1){const D=Math.hypot(a[0]-b[0],a[1]-b[1]),r1=D*n1/(n1+n2),r2=D-r1,t1=Math.PI*2/n1,t2=Math.PI*2/n2,f=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const mk=(r,n,h,m,p)=>{const g=gearG(r-0.015,w,n,m),q=g.children[0].geometry.attributes.position;for(let i=0;i<q.count;i++){const c=Math.cos(h*q.getX(i)),s=Math.sin(h*q.getX(i)),y=q.getY(i),z=q.getZ(i);q.setXYZ(i,q.getX(i),y*c-z*s,y*s+z*c)}g.position.set(x,p[0],p[1]);return g};
+    const h=hand*0.42/r1;return{g1:mk(r1,n1,h,m1,a),g2:mk(r2,n2,-h*n1/n2,m2,b),k:n1/n2,off:f+Math.PI-t2*(0.5-f/t1),r1,r2}}
+  /* Case section: a wall wrapped round the given circles [z,y,r]. */
+  const wrap=(circles,x0,x1,m)=>ext(loopPts(circles,0),x1-x0,m,'x',(x0+x1)/2,0,0,{bev:0.02});
+  const flange=(circles,x,m,st,n)=>{const h=loopPts(circles,0.03),L=[0];for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+    const o=[ext(h,0.05,m,'x',x,0,0,{bev:0.008})],T=L[L.length-1];for(let k=0;k<n;k++){const d=(k+0.5)/n*T,i=Math.min(h.length-1,L.findIndex((v,j)=>L[j+1]>=d)),a=h[i],b=h[(i+1)%h.length],t=(d-L[i])/((L[i+1]-L[i])||1);o.push(hex(0.026,0.075,st,'x',x,a[1]+(b[1]-a[1])*t,a[0]+(b[0]-a[0])*t))}return o};
+  const IN=[YC,0],OUT=[SEC.y,SEC.z],DIFF=[0,-0.75];
+
+  const glow=(ms,cs,k)=>ms.forEach((m,j)=>{m.emissive.setHex(cs[j]);m.emissiveIntensity=k});
+  /* Synchro hubs, sleeves, baulk rings, forks and rails. S: [x, shaft centre, sides that lock a gear, rail offset, rail length]; R: rail centres [y,z]. */
+  function sleeves(S,R,shS){const slv=[],hubs=[],forks=[],list=[],hb=steel(0x7f868e,0.35,0.8),sl=std(0xf2c01c,0.35,0.55),br=std(0xb87333,0.4,0.6),fk=std(0xd9dde2,0.4,0.6),rs=shS.clone();
+    S.forEach(([x,c,sides,ro,rl],j)=>{const h=new THREE.Group();h.position.set(x,c[0],c[1]);h.add(cyl(0.1,0.1,0.05,hb,'x',0,0,0,28));for(let k=0;k<3;k++){const an=k/3*Math.PI*2,b=box(0.045,0.025,0.03,br,0,Math.cos(an)*0.1,Math.sin(an)*0.1);b.rotation.x=an;h.add(b)}hubs.push(h);list.push(h);
+      const s=new THREE.Group();s.position.set(x,c[0],c[1]);s.add(turn([[0.108,-0.034],[0.15,-0.034],[0.155,-0.028],[0.155,-0.013],[0.14,-0.011],[0.14,0.011],[0.155,0.013],[0.155,0.028],[0.15,0.034],[0.108,0.034],[0.108,-0.034]],sl,'x',0,0,0,36));for(let k=0;k<12;k++){const an=k/12*Math.PI*2,b=box(0.012,0.014,0.02,hb,0.03,Math.cos(an)*0.15,Math.sin(an)*0.15);b.rotation.x=an;s.add(b)}slv.push(s);list.push(s);
+      sides.forEach(q=>list.push(turn([[0.1,-0.007],[0.132,-0.007],[0.128,0.007],[0.1,0.007],[0.1,-0.007]],br,'x',x+q*0.047,c[0],c[1],28)));
+      const r=R[j],dy=r[0]-c[0],dz=r[1]-c[1],L=Math.hypot(dy,dz),an=Math.atan2(dz,dy),f=new THREE.Group();f.position.set(x,0,0);
+      const tg=new THREE.TorusGeometry(0.162,0.0115,8,24,Math.PI*1.05);tg.rotateZ(-0.08);tg.rotateY(Math.PI/2);const arc=mesh(tg,fk,0,c[0],c[1]);arc.rotation.x=an;f.add(arc);
+      const stem=box(0.022,L-0.17,0.05,fk,0,c[0]+Math.cos(an)*(0.17+(L-0.17)/2),c[1]+Math.sin(an)*(0.17+(L-0.17)/2));stem.rotation.x=an;f.add(stem,cyl(0.03,0.03,0.07,fk,'x',0,r[0],r[1],16),cyl(0.014,0.014,rl,rs,'x',ro,r[0],r[1],10));forks.push(f);list.push(f)});
+    return{list,pose(v,ang){S.forEach((q,j)=>{const x=q[0]+v[j]*0.034;slv[j].position.x=x;forks[j].position.x=x;slv[j].rotation.x=hubs[j].rotation.x=ang(j)})}}}
+  /* Final drive with teeth that match the type's ratio. Returns a function that poses it from the output shaft's angle. */
+  function finalGears(B,M,more=[]){const g1=std(0x6fd46a,0.35,0.55),ca=std(0x9aa1a9,0.35,0.7),ring=new THREE.Group(),q=gearPair(M.fdT[0],M.fdT[1],OUT,DIFF,1.62,0.07,g1,g1,-1);ring.position.set(1.62,0,-0.75);q.g2.position.set(0,0,0);
+    ring.add(q.g2,cyl(0.13,0.13,0.22,ca,'x',0,0,0),cyl(0.02,0.02,0.3,ca,'z',0,0,0));[-1,1].forEach(sd=>ring.add(cyl(0.05,0.035,0.05,ca,'z',0,0,sd*0.16)));addPart('finalDrive',[ring,q.g1,...more],B);
+    return A=>{q.g1.rotation.x=-A;ring.rotation.x=A*q.k+q.off}}
+  /* Cabin selector for the types that change gear themselves. */
+  function selector(B,marks){const bk=plas(0x17181b),sv=steel(0xc4c9cf,0.25),kn=std(0x1b1c1f,0.4,0.1),tr=std(0x9aa1a9,0.35,0.7),lev=new THREE.Group();lev.position.set(0,0.3,-5.3);
+    lev.add(cyl(0.028,0.032,0.75,sv,'y',0,0.4,0,16),rbox(0.2,0.2,0.3,0.07,kn,0,0.86,0),box(0.02,0.09,0.08,sv,0.105,0.88,0.02));
+    const pt=decal(0.13,0.52,(c,w,h)=>{c.fillStyle='#15171b';c.fillRect(0,0,w,h);c.fillStyle='#e9edf1';c.font=`700 ${w*0.6}px Barlow,sans-serif`;c.textAlign='center';marks.forEach((t,i)=>c.fillText(t,w/2,h*(0.2+0.76*i/marks.length)))});pt.rotation.set(-Math.PI/2,0,Math.PI);pt.position.set(-0.17,0.375,-5.3);
+    addPart('gearSelector',[lev,pt,rbox(0.75,0.5,1.5,0.1,bk,0,0.08,-5.3),rbox(0.52,0.04,0.8,0.04,tr,0,0.33,-5.3),rbox(0.1,0.03,0.6,0.02,bk,0,0.35,-5.3),tube([[0,0,-4.7],[0.2,-0.15,-3.8],[0.9,0.4,-2.6],[1.35,0.95,-1.6],[1.5,0.9,-0.6]],0.022,rub(),40,8)],B);return lev}
+  /* AMT: electro-hydraulic unit that works the clutch and the forks. */
+  function actuator(B){const al=cast(0xb4bac1,0.45,0.7),bk=plas(0x202327),st=zinc(),sc=std(0xf472d0,0.4,0.45),res=glass(0xe9e2cf,0.55),a=[];
+    a.push(rbox(0.42,0.2,0.3,0.03,al,1.62,0.93,-0.06),rbox(0.3,0.07,0.22,0.02,bk,1.62,1.06,-0.06),cyl(0.075,0.075,0.3,bk,'z',1.92,0.95,0,24),cyl(0.05,0.05,0.05,st,'z',1.92,0.95,0.17,16),turn([[0,-0.09],[0.06,-0.08],[0.085,-0.03],[0.085,0.03],[0.06,0.08],[0,0.09]],std(0x2b2e33,0.4,0.5),'y',1.35,1.03,-0.12,24),turn([[0,-0.07],[0.055,-0.07],[0.055,0.05],[0.03,0.08],[0,0.08]],res,'y',1.45,1.02,0.14,20),
+      cyl(0.055,0.055,0.26,sc,'x',1.13,0.86,0.12,20),cyl(0.02,0.02,0.16,st,'x',0.95,0.86,0.12,12),tube([[1.26,0.86,0.12],[1.36,0.9,0.1],[1.45,0.93,0.0]],0.014,st,14,8),cyl(0.045,0.045,0.18,sc,'x',1.62,0.86,0.15,18),rbox(0.07,0.035,0.24,0.02,st,1.74,0.8,0.05));
+    a.push(...bolts(st,'y',[[1.45,1.04,-0.18],[1.79,1.04,-0.18],[1.45,1.04,0.06],[1.79,1.04,0.06]],0.018));addPart('amtActuator',a,B)}
+  /* Manual gearbox. The automated manual (AMT) is the same box with actuators in place of the driver's hand and foot. */
+  const layshaft=B=>{const M=BOX[B],amt=B==='amt',shS=steel(0x9aa1a9,0.35,0.75),or=0xff8a3d,gn=0x6fd46a;
+   /* case: bell housing, gear section, differential bulge, end cover */
+   {const m=cast(0x8f969e,0.46,0.75),st=zinc(),bk=plas(0x24272b),a=[],RL=[-0.02,0.6,0.12];
+    a.push(turn([[0,-0.62],[0.63,-0.62],[0.63,-0.56],[0.6,-0.54],[0.53,-0.36],[0.5,-0.33],[0,-0.33]],m,'x',1.4,0.3,-0.12,44));
+    for(let k=0;k<12;k++){const an=(k+0.5)/12*Math.PI*2;if(k%2)a.push(hex(0.03,0.06,st,'x',0.85,0.3+Math.cos(an)*0.6,-0.12+Math.sin(an)*0.6));const b=box(0.24,0.06,0.024,m,0.97,0.3+Math.cos(an)*0.55,-0.12+Math.sin(an)*0.55);b.rotation.x=an;a.push(b)}
+    const A=[[0,YC,0.24],[SEC.z,SEC.y,0.42],RL],C=[[0,YC,0.31],[SEC.z,SEC.y,0.32],RL],E=[[0,YC,0.27],[SEC.z,SEC.y,0.25]],F=[[DIFF[1],DIFF[0],0.46],[SEC.z,SEC.y,0.42],[0,YC,0.26]];
+    a.push(wrap(A,1.05,1.46,m),wrap(F,1.44,1.8,m),wrap(C,1.78,2.12,m),wrap(E,2.12,2.27,m),...flange(A,1.44,m,st,14),...flange(C,2.11,m,st,12));
+    [1.15,1.25,1.35,1.9,2.0].forEach(x=>a.push(ext(loopPts(x<1.5?A:C,0.014),0.022,m,'x',x,0,0,{bev:0.004})));                 // cast ribs
+    a.push(turn([[0,-0.24],[0.17,-0.24],[0.19,-0.21],[0.2,0.18],[0.17,0.21],[0,0.21]],m,'x',1.62,0,-0.75,32));
+    a.push(cyl(0.085,0.1,0.14,m,'y',1.62,0.76,-0.06),rbox(0.05,0.2,0.09,0.02,st,0.9,0.8,0.12));
+    if(!amt)a.push(cyl(0.03,0.03,0.12,st,'y',1.62,0.88,-0.06,14),rbox(0.3,0.035,0.07,0.02,st,1.72,0.94,-0.06),cyl(0.028,0.028,0.07,bk,'y',1.84,0.98,-0.06,14),rbox(0.07,0.035,0.24,0.02,st,1.62,0.905,0.05),cyl(0.028,0.028,0.07,bk,'y',1.62,0.94,0.15,14)); // gear selector shaft and levers
+    if(!amt)a.push(cyl(0.06,0.06,0.26,m,'x',1.13,0.86,0.12,20),cyl(0.02,0.02,0.16,st,'x',0.95,0.86,0.12,12),tube([[1.26,0.86,0.12],[1.42,0.9,0.1],[1.6,1.02,-0.5],[1.5,0.95,-1.5]],0.016,bk,24,8)); // clutch slave cylinder and its fork
+    a.push(hex(0.045,0.05,st,'z',1.62,0.02,-1.2),hex(0.04,0.05,st,'y',1.62,-0.46,-0.72),rbox(0.4,0.1,0.24,0.03,bk,1.9,0.86,-0.42));
+    addPart('transmission',a,B)}
+   /* clutch: orange turns with the engine, yellow with the gearbox */
+   const fly=new THREE.Group(),disc=new THREE.Group(),plate=new THREE.Group(),fing=new THREE.Group(),rel=new THREE.Group();
+   {const om=std(or,0.4,0.5),fw=steel(0x8d939b,0.35,0.8),ye=std(0xffc94a,0.55,0.25),lin=std(0x8a6a3c,0.9,0.05),bl=std(0x3a7bd5,0.4,0.4),sp=steel(0xc9ced4,0.3),rg=std(0x9aa1a9,0.35,0.75);
+    fly.position.set(0,YC,0);disc.position.set(0,YC,0);rel.position.set(0,YC,0);
+    {const g=gearG(0.55,0.03,64,rg);g.position.x=0.79;fly.add(g)}
+    fly.add(cyl(0.53,0.53,0.03,fw,'x',0.785,0,0,44),turn([[0.2,-0.008],[0.4,-0.008],[0.4,0.008],[0.2,0.008],[0.2,-0.008]],fw,'x',0.808,0,0,44));
+    for(let k=0;k<6;k++){const an=k/6*Math.PI*2,b=box(0.15,0.012,0.13,om,0.875,Math.cos(an)*0.425,Math.sin(an)*0.425);b.rotation.x=an;const f=box(0.012,0.06,0.13,om,0.806,Math.cos(an)*0.45,Math.sin(an)*0.45);f.rotation.x=an;fly.add(b,f,hex(0.018,0.025,sp,'x',0.82,Math.cos(an)*0.462,Math.sin(an)*0.462))}
+    fly.add(turn([[0.27,-0.006],[0.43,-0.006],[0.43,0.006],[0.27,0.006],[0.27,-0.006]],om,'x',0.95,0,0,44));
+    plate.add(turn([[0.2,-0.014],[0.39,-0.014],[0.39,0.012],[0.33,0.02],[0.2,0.012],[0.2,-0.014]],om,'x',0,0,0,44));fly.add(dyn(plate));
+    for(let k=0;k<18;k++){const an=k/18*Math.PI*2,b=box(0.008,0.2,0.05,sp,0,0,0);b.rotation.z=-0.17;const q=new THREE.Group();q.add(b);b.position.set(0.018,0.21,0);q.rotation.x=an;q.updateMatrix();b.updateMatrix();b.applyMatrix4(q.matrix);fing.add(b)}
+    fing.add(ringT(0.31,0.008,sp,'x',0,0,0));fing.position.x=0.93;fly.add(fing);
+    disc.add(turn([[0.06,-0.004],[0.3,-0.004],[0.3,0.004],[0.06,0.004],[0.06,-0.004]],ye,'x',0,0,0,40),cyl(0.085,0.085,0.06,ye,'x',0,0,0,24));
+    for(let k=0;k<12;k++){const a0=k/12*Math.PI*2,q=[];for(let j=0;j<=4;j++){const t=a0+j/4*0.44;q.push([Math.sin(t)*0.38,Math.cos(t)*0.38])}for(let j=4;j>=0;j--){const t=a0+j/4*0.44;q.push([Math.sin(t)*0.24,Math.cos(t)*0.24])}disc.add(ext(q,0.028,k%2?lin:ye,'x',0,0,0,{bev:0.004}))}
+    for(let k=0;k<6;k++){const an=(k+0.5)/6*Math.PI*2,c=cyl(0.02,0.02,0.075,bl,'z',0,Math.cos(an)*0.15,Math.sin(an)*0.15,12);c.rotation.x=an;disc.add(c)}
+    rel.add(turn([[0.055,-0.025],[0.1,-0.025],[0.105,0],[0.085,0.03],[0.055,0.03],[0.055,-0.025]],sp,'x',0,0,0,28));{const f=rail([[0.02,0.02,0.09],[0.03,0.3,0.12],[-0.06,0.66,0.12]],0.05,0.035,rg,8);rel.add(f)}
+    addPart('clutch',[fly,disc,rel],B)}
+   /* gears: 1 and 2 spin freely on the output shaft, 3, 4 and 5 on the input shaft */
+   const GX=[0,1.16,1.36,1.76,1.96,2.07],inS=new THREE.Group(),outS=new THREE.Group(),G=[null];
+   {const list=[inS,outS];inS.position.set(0,YC,0);outS.position.set(0,SEC.y,SEC.z);
+    inS.add(cyl(0.045,0.045,1.45,shS,'x',1.5,0,0));outS.add(cyl(0.05,0.05,1.15,shS,'x',1.66,0,0));for(let k=0;k<8;k++){const an=k/8*Math.PI*2;[[inS,0.86,0.18],[inS,1.86,0.09],[inS,2.16,0.09]].forEach(([g,x,w])=>g.add(box(w,0.012,0.012,shS,x,Math.cos(an)*0.046,Math.sin(an)*0.046)))}
+    for(let i=1;i<=5;i++){const [n1,n2]=M.teeth[i],m1=std(or,0.35,0.6),m2=std(gn,0.35,0.55),q=gearPair(n1,n2,IN,OUT,GX[i],0.062,m1,m2,i%2?1:-1),free=i<3?q.g2:q.g1,sd=i===1||i===3?1:-1,fm=i<3?m2:m1;
+     free.add(cyl(0.125,0.125,0.02,fm,'x',sd*0.038,0,0,24));for(let k=0;k<20;k++){const an=k/20*Math.PI*2,b=box(0.014,0.018,0.014,fm,sd*0.044,Math.cos(an)*0.126,Math.sin(an)*0.126);b.rotation.x=an;free.add(b)} // dog teeth the sleeve locks onto
+     q.m=[m1,m2];G.push(q);list.push(q.g1,q.g2)}
+    {const rm=std(0xc58be8,0.4,0.5),a=gearG(0.085,0.05,12,rm);a.position.x=1.47;inS.add(a);const id=gearG(0.1,0.05,14,rm);id.position.set(1.53,YC+0.16,0.19);list.push(id,cyl(0.02,0.02,0.24,shS,'x',1.5,YC+0.16,0.19))}                // reverse gear and its idler, parked out of mesh
+    addPart('gearShafts',list,B)}
+   const SL=sleeves([[1.26,OUT,[-1,1],0.24,0.5],[1.86,IN,[-1,1],-0.12,0.7],[2.165,IN,[-1],-0.32,0.5]],[[0.6,-0.085],[0.6,-0.025],[0.6,0.035]],shS);
+   addPart('synchros',SL.list,B);
+   const fd=finalGears(B,M);
+   /* gear lever and cables (whole car) */
+   let lev=new THREE.Group();
+   if(amt){lev=selector(B,['R','N','A','M']);actuator(B)}else{const bk=plas(0x17181b),sv=steel(0xc4c9cf,0.25),kn=std(0x1b1c1f,0.4,0.1),tr=std(0x9aa1a9,0.35,0.7),cb=rub(),a=[];lev.position.set(0,0.42,-5.3);
+    lev.add(cyl(0.03,0.035,0.95,sv,'y',0,0.45,0,16),turn([[0,-0.13],[0.05,-0.13],[0.1,-0.04],[0.125,0.05],[0.1,0.12],[0.05,0.14],[0,0.14]],kn,'y',0,1.0,0,24));
+    const pt=decal(0.17,0.17,(c,w,h)=>{c.fillStyle='#e9edf1';c.strokeStyle='#e9edf1';c.lineWidth=w*0.03;c.font=`700 ${w*0.2}px Barlow,sans-serif`;c.textAlign='center';[.2,.5,.8].forEach((x,i)=>{c.beginPath();c.moveTo(w*x,h*.3);c.lineTo(w*x,h*.7);c.stroke();c.fillText(['1','3','5'][i],w*x,h*.22);c.fillText(['2','4','R'][i],w*x,h*.92)});c.beginPath();c.moveTo(w*.2,h*.5);c.lineTo(w*.8,h*.5);c.stroke()});pt.rotation.set(-Math.PI/2,0,Math.PI);pt.position.set(0,1.143,0);lev.add(pt);
+    a.push(lev,rbox(0.75,0.5,1.5,0.1,bk,0,0.08,-5.3),rbox(0.5,0.04,0.7,0.04,tr,0,0.34,-5.3),turn([[0,0],[0.2,0],[0.19,0.05],[0.13,0.12],[0.14,0.15],[0.07,0.24],[0.045,0.26],[0,0.26]],rub(0x1a1b1d),'y',0,0.35,-5.3,24));
+    a.push(tube([[-0.06,0.1,-4.9],[0.1,-0.1,-3.8],[0.9,0.5,-2.6],[1.3,1.1,-1.5],[1.84,1.0,-0.4],[1.84,0.98,-0.08]],0.028,cb,60,8),tube([[0.06,0.1,-4.9],[0.25,-0.12,-3.8],[0.8,0.55,-2.6],[1.1,1.1,-1.5],[1.55,1.02,-0.3],[1.62,0.95,0.13]],0.028,cb,60,8));
+    addPart('gearLever',a,B)}
+   measure(boxObjs[B]);setC(boxObjs[B],[['clutch',[0.88,0.15,0],0.5],['gearShafts',[1.6,0.27,-0.21],0.62],['synchros',[1.7,0.4,-0.15],0.55],['finalDrive',[1.62,0.15,-0.65],0.5],[amt?'gearSelector':'gearLever',[0,0.9,-5.3],0.8]]);
+   BX[B]={dir:-1,tick(s,lit){const t=s.mt,Ai=s.tAng,Ao=s.wAng*M.fd,c=t.clu;
+     fly.rotation.x=s.theta;disc.rotation.x=inS.rotation.x=Ai;outS.rotation.x=-Ao;fd(Ao);
+     plate.position.x=0.872+0.032*c;disc.position.x=0.836+0.01*c;fing.scale.x=1-1.7*c;rel.position.x=0.99-0.045*c;
+     for(let i=1;i<=5;i++){const q=G[i];if(i<3){q.g1.rotation.x=Ai;q.g2.rotation.x=-Ai*q.k+q.off}else{q.g2.rotation.x=-Ao;q.g1.rotation.x=(q.off+Ao)/q.k}
+       if(lit)glow(q.m,[or,gn],t.at===i?0.5:0)}
+     SL.pose(t.sl,j=>j?Ai:-Ao);
+     if(amt)lev.rotation.x=t.lz*0.16;else{lev.rotation.z=-t.lx*0.13;lev.rotation.x=t.lz*0.16;cluPedal.rotation.x=0.42*c}}}};
+  make.manual=()=>layshaft('manual');make.amt=()=>layshaft('amt');
+  /* Dual-clutch: odd gears on the inner input shaft (yellow), even gears on the hollow outer one (blue). */
+  make.dct=()=>{const B='dct',M=BOX.dct,shS=steel(0x9aa1a9,0.35,0.75),yo=0xffc94a,be=0x4d9dff,gn=0x6fd46a,or=0xff8a3d;
+   {const m=cast(0x8f969e,0.46,0.75),st=zinc(),a=[],RL=[-0.06,0.62,0.12];
+    a.push(turn([[0,-0.62],[0.63,-0.62],[0.63,-0.56],[0.6,-0.54],[0.55,-0.36],[0.52,-0.33],[0,-0.33]],m,'x',1.4,0.3,-0.12,44));
+    for(let k=0;k<12;k++){const an=(k+0.5)/12*Math.PI*2;if(k%2)a.push(hex(0.03,0.06,st,'x',0.85,0.3+Math.cos(an)*0.6,-0.12+Math.sin(an)*0.6));const b=box(0.24,0.06,0.024,m,0.97,0.3+Math.cos(an)*0.565,-0.12+Math.sin(an)*0.565);b.rotation.x=an;a.push(b)}
+    const A=[[0,YC,0.34],[SEC.z,SEC.y,0.36],RL],F=[[-0.75,0,0.46],[SEC.z,SEC.y,0.4],[0,YC,0.33],RL],C=[[0,YC,0.27],[SEC.z,SEC.y,0.42],RL],E=[[0,YC,0.2],[SEC.z,SEC.y,0.3]];
+    a.push(wrap(A,1.05,1.46,m),wrap(F,1.44,1.8,m),wrap(C,1.78,2.16,m),wrap(E,2.16,2.25,m),...flange(A,1.44,m,st,14),...flange(C,2.15,m,st,14));
+    [1.15,1.25,1.35,1.9,2.0].forEach(x=>a.push(ext(loopPts(x<1.5?A:C,0.014),0.022,m,'x',x,0,0,{bev:0.004})));
+    a.push(turn([[0,-0.24],[0.17,-0.24],[0.19,-0.21],[0.2,0.18],[0.17,0.21],[0,0.21]],m,'x',1.62,0,-0.75,32),hex(0.045,0.05,st,'z',1.62,0.02,-1.2),hex(0.04,0.05,st,'y',1.62,-0.46,-0.72));
+    addPart('transmission',a,B)}
+   {const bk=plas(0x202327),al=cast(0xb4bac1,0.45,0.7),st=zinc(),sc=std(0xf472d0,0.4,0.45),a=[xs(rbox(0.72,0.42,0.12,0.04,al,1.56,0.2,0.42)),xs(rbox(0.44,0.26,0.07,0.03,bk,1.48,0.24,0.5)),xs(rbox(0.14,0.16,0.09,0.02,bk,1.82,0.26,0.5)),xs(tube([[1.82,0.32,0.52],[1.9,0.5,0.5],[1.9,0.8,0.2],[1.8,0.95,-0.4],[1.6,1.0,-1.6]],0.028,bk,30,8))];
+    for(let k=0;k<5;k++)a.push(cyl(0.032,0.032,0.09,sc,'z',1.3+k*0.115,0.05,0.5,16));a.push(...bolts(st,'z',[[1.24,0.37,0.485],[1.88,0.37,0.485],[1.24,0.03,0.485],[1.88,0.03,0.485]],0.02));addPart('mechatronics',a,B)}
+   const fly=new THREE.Group(),d1=new THREE.Group(),d2=new THREE.Group(),p1=new THREE.Group(),p2=new THREE.Group(),r1=new THREE.Group(),r2=new THREE.Group();
+   {const om=std(or,0.4,0.5),fw=steel(0x8d939b,0.35,0.8),sp=steel(0xc9ced4,0.3),lin=std(0x8a6a3c,0.9,0.05);[fly,d1,d2,r1,r2].forEach(g=>g.position.set(0,YC,0));
+    {const g=gearG(0.55,0.03,64,std(0x9aa1a9,0.35,0.75));g.position.x=0.79;fly.add(g)}
+    fly.add(cyl(0.53,0.53,0.025,fw,'x',0.78,0,0,44),turn([[0.2,-0.01],[0.42,-0.01],[0.42,0.01],[0.2,0.01],[0.2,-0.01]],om,'x',0.885,0,0,44),turn([[0.27,-0.006],[0.45,-0.006],[0.45,0.006],[0.27,0.006],[0.27,-0.006]],om,'x',0.99,0,0,44));
+    for(let k=0;k<6;k++){const an=k/6*Math.PI*2,b=box(0.2,0.012,0.11,om,0.89,Math.cos(an)*0.44,Math.sin(an)*0.44);b.rotation.x=an;fly.add(b)}
+    [p1,p2].forEach(p=>{p.add(turn([[0.21,-0.01],[0.39,-0.01],[0.39,0.01],[0.21,0.01],[0.21,-0.01]],om,'x',0,0,0,44));fly.add(p)});
+    [[d1,yo],[d2,be]].forEach(([g,c])=>{const m=std(c,0.5,0.25);g.add(turn([[0.06,-0.004],[0.3,-0.004],[0.3,0.004],[0.06,0.004],[0.06,-0.004]],m,'x',0,0,0,40),cyl(0.085,0.085,0.04,m,'x',0,0,0,24));for(let k=0;k<12;k++){const a0=k/12*Math.PI*2,q=[];for(let j=0;j<=4;j++){const t=a0+j/4*0.44;q.push([Math.sin(t)*0.38,Math.cos(t)*0.38])}for(let j=4;j>=0;j--){const t=a0+j/4*0.44;q.push([Math.sin(t)*0.24,Math.cos(t)*0.24])}g.add(ext(q,0.022,k%2?lin:m,'x',0,0,0,{bev:0.003}))}});
+    r1.add(turn([[0.055,-0.02],[0.09,-0.02],[0.09,0.02],[0.055,0.02],[0.055,-0.02]],std(yo,0.35,0.6),'x',0,0,0,28));r2.add(turn([[0.105,-0.02],[0.15,-0.02],[0.15,0.02],[0.105,0.02],[0.105,-0.02]],std(be,0.35,0.6),'x',0,0,0,28));
+    addPart('twinClutch',[fly,d1,d2,r1,r2],B)}
+   const GX=[0,1.91,1.13,2.11,1.335,1.72,1.44],sI=new THREE.Group(),sO=new THREE.Group(),outS=new THREE.Group(),G=[null];
+   {const ym=std(yo,0.35,0.6),bm=std(be,0.35,0.6),list=[sI,sO,outS];sI.position.set(0,YC,0);sO.position.set(0,YC,0);outS.position.set(0,SEC.y,SEC.z);
+    sI.add(cyl(0.036,0.036,1.42,ym,'x',1.51,0,0));sO.add(turn([[0.042,-0.33],[0.062,-0.33],[0.062,0.33],[0.042,0.33],[0.042,-0.33]],bm,'x',1.22,0,0,28));outS.add(cyl(0.05,0.05,1.15,shS,'x',1.62,0,0));
+    for(let k=0;k<4;k++){const an=k/4*Math.PI*2;sI.add(box(0.12,0.012,0.012,ym,1.62,Math.cos(an)*0.037,Math.sin(an)*0.037));sO.add(box(0.1,0.012,0.012,bm,1.23,Math.cos(an)*0.062,Math.sin(an)*0.062))}
+    for(let i=1;i<=6;i++){const c=i%2?yo:be,m1=std(c,0.35,0.6),m2=std(gn,0.35,0.55),q=gearPair(M.teeth[i][0],M.teeth[i][1],IN,OUT,GX[i],0.058,m1,m2,i%3?1:-1),sd=i===3||i===4?-1:1;
+     q.g2.add(cyl(0.125,0.125,0.018,m2,'x',sd*0.036,0,0,24));for(let k=0;k<20;k++){const an=k/20*Math.PI*2,b=box(0.012,0.018,0.014,m2,sd*0.042,Math.cos(an)*0.126,Math.sin(an)*0.126);b.rotation.x=an;q.g2.add(b)}
+     q.m=[m1,m2];q.c=[c,gn];G.push(q);list.push(q.g1,q.g2)}
+    addPart('dctGears',list,B)}
+   const SL=sleeves([[1.233,OUT,[-1,1],0.2,0.5],[1.537,OUT,[-1],-0.1,0.6],[2.01,OUT,[-1,1],-0.2,0.55],[1.815,OUT,[-1],0.05,0.7]],[[0.69,-0.13],[0.67,-0.07],[0.69,-0.01],[0.65,-0.19]],shS);addPart('dctSynchros',SL.list,B);
+   const fd=finalGears(B,M),lev=selector(B,['P','R','N','D']);
+   measure(boxObjs[B]);setC(boxObjs[B],[['twinClutch',[0.88,0.15,0],0.5],['mechatronics',[1.55,0.22,0.4],0.8],['dctGears',[1.6,0.27,-0.21],0.62],['dctSynchros',[1.65,0.42,-0.3],0.55],['finalDrive',[1.62,0.15,-0.65],0.5],['gearSelector',[0,0.8,-5.3],0.8]]);
+   BX.dct={dir:-1,tick(s,lit){const t=s.mt,Ao=s.wAng*M.fd;fly.rotation.x=s.theta;d1.rotation.x=sI.rotation.x=t.a[0];d2.rotation.x=sO.rotation.x=t.a[1];outS.rotation.x=-Ao;fd(Ao);
+     const e1=1-t.grip[0],e2=1-t.grip[1];p1.position.x=0.827-0.02*e1;d1.position.x=0.855-0.006*e1;d2.position.x=0.915+0.006*e2;p2.position.x=0.943+0.02*e2;r1.position.x=1.03+0.02*t.grip[0];r2.position.x=1.03-0.02*t.grip[1];
+     for(let i=1;i<=6;i++){const q=G[i],A=t.a[i%2?0:1];q.g1.rotation.x=A;q.g2.rotation.x=-A*q.k+q.off;if(lit)glow(q.m,q.c,s.drive.on&&t.g===i?0.5:s.drive.on&&t.ready===i?0.14:0)}
+     SL.pose(t.sl,()=>-Ao);lev.rotation.x=t.lz*0.16}}};
+
+  /* Six-speed automatic: one simple planetary set, then a double (Ravigneaux) set, steered by three clutches and two brakes.
+     The angles follow from the tooth counts, so every gear really meshes. */
+  make.auto=()=>{const B='auto',M=BOX.auto,gn=0x6fd46a,Z=M.z,ax=[YC,0],TAU=Math.PI*2;
+   const G1=(n,k,w,m)=>gearG(n*k-0.009,w,n,m,0,0.018);
+   const ringIn=(n,k,w,m,R)=>{const P=[],st=TAU/n,r=n*k;for(let i=0;i<72;i++){const a=i/72*TAU;P.push([Math.sin(a)*R,Math.cos(a)*R])}const h=[];for(let i=0;i<n;i++){const a=i*st;[[-0.36,0.009],[-0.19,-0.009],[0.19,-0.009],[0.36,0.009]].forEach(([o,d])=>h.push([Math.sin(a+o*st)*(r+d),Math.cos(a+o*st)*(r+d)]))}const g=new THREE.Group();g.add(ext(P,w,m,'x',0,0,0,{holes:[h],bev:0.004}));return g};
+   const meshOff=(f,n1,n2)=>f+Math.PI-TAU/n2*(0.5-f/(TAU/n1)); // resting angle of gear 2, at direction f from gear 1
+   const rot=(g,x)=>{g.position.set(x,YC,0);return g},parts=[],K1=0.0072,K2=0.27/36;
+   const cy=0x22c7c0,om=std(0xffc94a,0.35,0.6),ca1=std(cy,0.4,0.5),ca2=std(0xb58cff,0.4,0.5),s1m=std(0xff7aa8,0.35,0.6),s2m=std(0x4d9dff,0.35,0.6),pl=steel(0xc9ced4,0.3),rgm=std(gn,0.35,0.55),fixM=cast(0x6d737b,0.5,0.7);
+   /* front set: fixed sun, input ring, slower carrier */
+   const fr=rot(ringIn(Z.fr,K2,0.07,om,0.31),1.19),fs=rot(G1(Z.fs,K2,0.06,fixM),1.19),fc=rot(new THREE.Group(),1.19),fp=[];
+   const inp=rot(new THREE.Group(),0);inp.add(cyl(0.034,0.034,1.1,om,'x',1.55,0,0));fr.add(...[0,1,2,3,4,5].map(k=>{const an=k/6*TAU,b=box(0.012,0.25,0.05,om,-0.05,Math.cos(an)*0.165,Math.sin(an)*0.165);b.rotation.x=an;return b}));
+   for(let k=0;k<3;k++){const f=k/3*TAU,o=(Z.fs+Z.fp)*K2,g=G1(Z.fp,K2,0.06,pl);g.position.set(0,Math.cos(f)*o,Math.sin(f)*o);g.userData.off=meshOff(f,Z.fs,Z.fp);fp.push(g);fc.add(g,cyl(0.018,0.018,0.13,ca1,'x',0.02,Math.cos(f)*o,Math.sin(f)*o,12))}
+   fc.add(turn([[0.05,-0.008],[0.25,-0.008],[0.25,0.008],[0.05,0.008],[0.05,-0.008]],ca1,'x',0.055,0,0,36));
+   /* double set: two suns, long and short planets on one carrier, output ring */
+   const X2=1.6,X1=1.715,su2=rot(G1(Z.s2,K1,0.06,s2m),X2),su1=rot(G1(Z.s1,K1,0.06,s1m),X1),car=rot(new THREE.Group(),0),lp=[],sp=[],rg=rot(ringIn(Z.r,K1,0.07,rgm,0.332),X2),oL=(Z.s2+Z.lp)*K1,oS=(Z.s1+Z.sp)*K1,dd=(Z.lp+Z.sp)*K1,be=Math.acos((oL*oL+oS*oS-dd*dd)/(2*oL*oS));
+   for(let k=0;k<3;k++){const f=k/3*TAU,y=Math.cos(f)*oL,z=Math.sin(f)*oL,g=G1(Z.lp,K1,0.18,pl);g.position.set((X1+X2)/2,y,z);g.userData.off=meshOff(f,Z.s2,Z.lp);lp.push(g);
+     const f2=f+be,y2=Math.cos(f2)*oS,z2=Math.sin(f2)*oS,h=G1(Z.sp,K1,0.06,ca2.clone());h.position.set(X1,y2,z2);const fc2=Math.atan2(z2-z,y2-y);h.userData.off=fc2+Math.PI-TAU/Z.sp*(0.5-(fc2-g.userData.off)/(TAU/Z.lp));sp.push(h);
+     car.add(g,h,cyl(0.018,0.018,0.26,ca2,'x',(X1+X2)/2+0.01,y,z,12),cyl(0.015,0.015,0.13,ca2,'x',X1+0.03,y2,z2,12))}
+   car.add(turn([[0.05,-0.008],[0.095,-0.008],[0.095,0.008],[0.05,0.008],[0.05,-0.008]],ca2,'x',1.785,0,0,32));
+   for(let k=0;k<6;k++){const f=(k>>1)/3*TAU+(k%2?be:0),o=k%2?oS:oL,L=o+0.03-0.08,b=box(0.016,L,0.05,ca2,1.785,Math.cos(f)*(0.08+L/2),Math.sin(f)*(0.08+L/2));b.rotation.x=f;car.add(b)}
+   const ringOff=(()=>{const g=lp[0];return -TAU/Z.r*((0-g.userData.off)/(TAU/Z.lp)+0.5)})(),s1Off=(()=>{const h=sp[0],f=be;return f-TAU/Z.s1*(0.5-(f+Math.PI-h.userData.off)/(TAU/Z.sp))})();
+   /* transfer gears to the second shaft */
+   const T=gearPair(M.tr[0],M.tr[1],ax,OUT,1.475,0.06,rgm,std(gn,0.35,0.55),1);T.g1.position.set(1.475-X2,0,0);const tg=new THREE.Group();tg.position.set(1.475,YC,0);const tgi=T.g1;tgi.position.set(0,0,0);tg.add(tgi);
+   for(let k=0;k<6;k++){const an=k/6*TAU,b=box(0.12,0.012,0.05,rgm,1.53-X2,Math.cos(an)*0.322,Math.sin(an)*0.322);b.rotation.x=an;rg.add(b)}{const w=turn([[0.24,-0.006],[0.328,-0.006],[0.328,0.006],[0.24,0.006],[0.24,-0.006]],rgm,'x',1.48-X2,0,0,36);rg.add(w)}
+   const cs=new THREE.Group();cs.position.set(0,SEC.y,SEC.z);cs.add(cyl(0.045,0.045,0.5,steel(0x9aa1a9,0.35,0.75),'x',1.58,0,0));
+   /* hollow shafts that feed the suns, colour-matched */
+   su1.add(cyl(0.05,0.05,0.42,s1m,'x',-0.22,0,0,20));su2.add(turn([[0.058,-0.11],[0.075,-0.11],[0.075,0.11],[0.058,0.11],[0.058,-0.11]],s2m,'x',-0.12,0,0,20));
+   addPart('planetary',[fr,fs,fc,inp,rg,tg,su1,su2,car],B);
+   /* clutch and brake packs: [x, inner radius, outer radius, colour of the inner plates' member] */
+   const packs=[[1.31,0.13,0.21,0xff7aa8],[1.31,0.24,0.32,0x4d9dff],[1.93,0.12,0.22,0xb58cff],[1.4,0.27,0.37,0x4d9dff],[1.86,0.29,0.39,0xb58cff]].map(([x,a,b,c],i)=>{const g=rot(new THREE.Group(),x),I=new THREE.Group(),O=new THREE.Group(),im=std(c,0.55,0.2),fm=std(0x8a6a3c,0.9,0.05),st=steel(0xb9bec4,0.3),brake=i>2,fx=fixM.clone();
+     for(let k=0;k<3;k++){const xx=(k-1)*0.026;I.add(turn([[a,-0.004],[b-0.015,-0.004],[b-0.015,0.004],[a,0.004],[a,-0.004]],fm,'x',xx-0.006,0,0,40));O.add(turn([[a+0.02,-0.004],[b,-0.004],[b,0.004],[a+0.02,0.004],[a+0.02,-0.004]],st,'x',xx+0.007,0,0,40))}
+     for(let k=0;k<8;k++){const an=k/8*TAU,q=box(0.07,0.012,0.03,im,0,Math.cos(an)*a,Math.sin(an)*a);q.rotation.x=an;I.add(q);const w=box(0.08,0.012,0.04,brake?fx:st,0,Math.cos(an)*(b+0.004),Math.sin(an)*(b+0.004));w.rotation.x=an;O.add(w)}
+     g.add(I,O);return{g,I,O,m:[fm,im],c:[0xff9a3d,c]}});
+   addPart('clutchPacks',packs.map(p=>p.g),B);
+   {const al=cast(0xb4bac1,0.45,0.7),sc=std(0xf472d0,0.4,0.45),bk=plas(0x202327),st=zinc(),a=[inn(rbox(0.7,0.09,0.5,0.03,al,1.55,-0.31,0.02)),inn(rbox(0.6,0.02,0.42,0.02,bk,1.55,-0.37,0.02))];for(let k=0;k<6;k++)a.push(inn(cyl(0.032,0.032,0.1,sc,'z',1.28+k*0.108,-0.31,0.31,16)));for(let k=0;k<4;k++)a.push(inn(cyl(0.018,0.018,0.4,st,'x',1.55,-0.262,-0.14+k*0.09,12)));
+    a.push(inn(turn([[0.07,-0.02],[0.26,-0.02],[0.28,0],[0.26,0.02],[0.07,0.02],[0.07,-0.02]],al,'x',1.095,YC,0,36)),xs(rbox(0.22,0.14,0.1,0.02,plas(0x202327),1.9,0.3,0.46)));addPart('valveBody',a,B)}
+   {const m=cast(0x8f969e,0.46,0.75),st=zinc(),bk=plas(0x24272b),a=[];
+    a.push(turn([[0,-0.62],[0.63,-0.62],[0.63,-0.56],[0.6,-0.54],[0.5,-0.32],[0.47,-0.3],[0.465,0.55],[0.44,0.62],[0.36,0.68],[0,0.68]],m,'x',1.4,YC+0.02,0,44));
+    for(let k=0;k<14;k++){const an=k/14*TAU,c=Math.cos(an),q=Math.sin(an);if(q>-0.55){const b=box(0.8,0.05,0.022,m,1.52,YC+0.02+c*0.475,q*0.475);b.rotation.x=an;a.push(b)}if(k%2)a.push(hex(0.03,0.06,st,'x',0.85,YC+0.02+c*0.6,q*0.6));a.push(hex(0.024,0.05,st,'x',2.04,YC+0.02+c*0.42,q*0.42))}
+    const F=[[-0.75,0,0.46],[SEC.z,SEC.y,0.3],[0,YC,0.44]];a.push(wrap(F,1.36,1.82,m),...flange(F,1.8,m,st,14));a.push(turn([[0,-0.24],[0.17,-0.24],[0.19,-0.21],[0.2,0.21],[0.17,0.24],[0,0.24]],m,'x',1.62,0,-0.75,32));
+    a.push(rbox(0.96,0.14,0.74,0.05,m,1.55,-0.37,0.03),rbox(1.02,0.03,0.8,0.05,m,1.55,-0.31,0.03));for(let k=0;k<5;k++)a.push(hex(0.024,0.03,st,'y',1.14+k*0.205,-0.45,0.36));
+    a.push(cyl(0.022,0.022,0.3,st,'y',1.3,0.76,0.05,12),rbox(0.09,0.05,0.09,0.02,bk,1.3,0.92,0.05),rbox(0.3,0.1,0.18,0.03,bk,1.55,0.68,0.0));addPart('transmission',a,B)}
+   boxObjs[B].torqueConverter=boxObjs.cvt.torqueConverter; // the same converter as the CVT's
+   const fd=finalGears(B,M,[T.g2,cs]),lev=selector(B,['P','R','N','D']),tc=boxObjs[B].torqueConverter,keep=[tc.c.clone(),tc.r];
+   measure(boxObjs[B]);tc.c.copy(keep[0]);tc.r=keep[1];setC(boxObjs[B],[['planetary',[1.5,0.17,0],0.55],['clutchPacks',[1.6,0.15,0],0.55],['finalDrive',[1.6,0.15,-0.65],0.5],['gearSelector',[0,0.8,-5.3],0.8]]);
+   BX.auto={dir:-1,tick(s,lit){const t=s.mt,In=s.tAng,C=t.c,S=t.s,L=S-C,R=C-L*Z.s2/Z.r,Sm=C-L*Z.s2/Z.s1,C1=In*Z.fr/(Z.fr+Z.fs);
+     impG.rotation.x=s.theta;turG.rotation.x=inp.rotation.x=In;fr.rotation.x=In+FR0;fc.rotation.x=C1;fp.forEach(g=>{g.rotation.x=g.userData.off+C1*Z.fs/Z.fp});
+     car.rotation.x=C;su2.rotation.x=S;su1.rotation.x=Sm+s1Off;rg.rotation.x=R+ringOff;const Lp=-L*Z.s2/Z.lp;lp.forEach(g=>{g.rotation.x=g.userData.off+Lp});sp.forEach(g=>{g.rotation.x=g.userData.off-Lp*Z.lp/Z.sp});
+     tg.rotation.x=R;const A=R*T.k;T.g2.rotation.x=-A+T.off;cs.rotation.x=-A;fd(A);
+     const inner=[Sm,S,C,S,C],outer=[C1,C1,In,0,0];packs.forEach((p,i)=>{const e=t.pk[i];p.I.rotation.x=inner[i];p.O.rotation.x=outer[i];p.g.scale.x=1.12-0.42*e;if(!s.partLit)glow(p.m,p.c,0.55*e)});lev.rotation.x=t.lz*0.16}};
+   const FR0=-TAU/Z.fr*((0-fp[0].userData.off)/(TAU/Z.fp)+0.5)};
+  /* Swap the transmission: returns its {dir, tick}. */
+  function useBox(id){if(!BX[id])make[id]();for(const k in boxObjs)for(const p in boxObjs[k]){const o=boxObjs[k][p];if(k!==id){o.g.visible=false;o.meshes.forEach(m=>{m.visible=false});if(partObj[p]===o)delete partObj[p]}}
+    for(const p in boxObjs[id]){partObj[p]=boxObjs[id][p];partObj[p].g.visible=true}return BX[id]}
+
   const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
-  return {ghostM,bayM,renderer,scene,camera,controls,HOME,clusterCv,clusterTx,blower,blendDoor,recircDoor,evapMesh,lamps,wiperArms,brakePedal,accPedal,crumpleF,bags,srsM,beltM,dummyG,barrier,sun,carBody,frontPiv,rearGs,shoes,beamG,rSprings,swRot,rackBar,tieRods,partObj,pick,fx,pistons,rods,chambers,valves,sparks,crankG,camG,pulleys,fanBlades,wheelGs,altRot,acRot,acPist,catCore,sprays,tDisc,stArm,pinion,pads,bDia,mcPis,wpImp,tValve,opIn,opOut,flows:buildFlows(scene,CX),impG,turG,priG,secG,ringG,pinG,setRatio,ray,mouse,CX,YC,R,LR,HB,OFF};
+  return {ghostM,bayM,renderer,scene,camera,controls,HOME,clusterCv,clusterTx,blower,blendDoor,recircDoor,evapMesh,lamps,wiperArms,brakePedal,accPedal,useBox,crumpleF,bags,srsM,beltM,dummyG,barrier,sun,carBody,frontPiv,rearGs,shoes,beamG,rSprings,swRot,rackBar,tieRods,partObj,pick,fx,pistons,rods,chambers,valves,sparks,crankG,camG,pulleys,fanBlades,wheelGs,altRot,acRot,acPist,catCore,sprays,tDisc,stArm,pinion,pads,bDia,mcPis,wpImp,tValve,opIn,opOut,flows:buildFlows(scene,CX),ray,mouse,CX,YC,R,LR,HB,OFF};
 }
 
 

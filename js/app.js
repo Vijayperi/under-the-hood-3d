@@ -27,7 +27,7 @@ function applyVisual(){
     const inF=!fs||fs.has(p.id);let f=inF?1:0.05;
     if(state.xray&&SHELL.has(p.id))f=inF?0.16:0.05;
     const sel=state.sel===p.id,hov=state.hover===p.id;
-    for(const m of o.meshes){const intl=p.internal||m.userData.internal;m.visible=(intl?state.xray&&inF:true)&&(!p.carOnly||state.car);
+    for(const m of o.meshes){const intl=p.internal||m.userData.internal;m.visible=(intl?state.xray&&inF:true)&&(!p.carOnly||state.car)&&(!m.userData.box||m.userData.box.split(' ').includes(box));
       const mf=(state.xray&&m.userData.xshell)?(inF?0.16:0.05):f,b=m.userData.base,mt=m.userData.mat,op=b.op*mf,tr=b.tr||op<0.999;
       m.material=mf<=0.05?T.ghostM:mt; // parts out of focus: one cheap shared outline material
       mt.opacity=op;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}mt.depthWrite=op>0.5;m.castShadow=op>0.5&&!mt.isMeshBasicMaterial&&!m.userData.ns;m.receiveShadow=op>0.5;
@@ -54,37 +54,96 @@ function slideView(dt){const d=fit.yT-fit.y,cam=three.camera,w=$('#view').client
   fit.y=Math.abs(d)<0.5?fit.yT:fit.y+d*Math.min(1,dt*11);fit.vw=w;fit.vh=h;if(fit.y)cam.setViewOffset(w,h,0,fit.y,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();needDraw(200)}
 function flyTo(t,p,dur=900,raw,m){if(!three)return;stopSpin();if(!raw){const k=fitK(isMob()?m||(state.car?1.5:1.3):1);if(k!==1)p=p.clone().sub(t).multiplyScalar(k).add(t)}tween={fp:three.camera.position.clone(),ft:three.controls.target.clone(),tp:p,tt:t,t0:performance.now(),dur}}
 function frame(c,dist){const T=three;const dir=T.camera.position.clone().sub(T.controls.target).normalize();if(dir.y<0.35){dir.y=0.35;dir.normalize()}flyTo(c.clone(),c.clone().add(dir.multiplyScalar(dist)),900,false,1.05)}
-function focusPart(id){if(!three)return;const o=three.partObj[id];frame(o.c,Math.min(9,Math.max(2.4,o.r*2.6)))}
+/* Gearbox parts sit under the battery, so they're viewed from low at the front, which looks past it. */
+const LOWVIEW=new Set(['transmission','torqueConverter','cvtPulleys','clutch','gearShafts','synchros','planetary','clutchPacks','valveBody','twinClutch','dctGears','dctSynchros','mechatronics']);
+function focusPart(id){if(!three)return;const o=three.partObj[id];if(LOWVIEW.has(id)){flyTo(o.c.clone(),o.c.clone().add(new THREE.Vector3(0.8,0.05,1).setLength(Math.min(9,Math.max(2.1,o.r*2.6)))),900,false,1.05);return}frame(o.c,Math.min(9,Math.max(2.4,o.r*2.6)))}
 function frameSet(ids){if(!three||!ids.length)return;const b=new THREE.Box3();ids.forEach(id=>{const o=three.partObj[id];if(o){b.expandByPoint(o.c.clone().addScalar(o.r*0.6));b.expandByPoint(o.c.clone().addScalar(-o.r*0.6))}});const c=new THREE.Vector3(),s=new THREE.Vector3();b.getCenter(c);b.getSize(s);frame(c,Math.min(state.car?34:12,Math.max(3,s.length()*1.55)))}
 function resetView(){if(!three)return;if(state.car)flyTo(new THREE.Vector3(...CAMS.carHome[0]),new THREE.Vector3(...CAMS.carHome[1]));else flyTo(three.HOME.t.clone(),three.HOME.p.clone())}
 function setCar(on){state.car=!!on;if(!three)return;const T=three;T.carBody.visible=state.car;limits();
   const c=T.sun.shadow.camera,b=state.car?13:5;c.left=-b;c.right=b;c.top=b;c.bottom=-b;c.far=state.car?60:25;c.updateProjectionMatrix();
   T.sun.position.set(4,state.car?16:9,state.car?-1:5);T.sun.target.position.set(0,0,state.car?-7:0);T.sun.target.updateMatrixWorld();syncToolbar()}
 function setSteer(v){sim.steerT=Math.max(-1,Math.min(1,v));const a=$('#steerIn');if(a)a.value=Math.round(sim.steerT*100);const b=document.getElementById('steerL');if(b)b.value=Math.round(sim.steerT*100)}
-const CAMS={cabin:[[-0.6,2.3,-4.0],[2.6,4.6,-10.0]],cluster:[[-1.7,2.95,-3.62],[-1.6,4.9,-7.0]],hvac:[[0.4,2.0,-2.9],[4.2,4.4,-6.8]],carFront:[[0,1.6,-2.5],[9,6.5,11]],crash:[[0,1.5,-4.0],[17,7,5]],carHome:[[0,1.2,-6.8],[18,10,4]],steering:[[-0.6,0.6,-2.6],[2.5,8.5,4.5]],susp:[[0,0.1,-11.6],[9.5,4.0,-17.5]],brakes:[[0,0.3,-6.5],[13,12,3]],under:[[0,-0.4,-8.5],[12,6,-2]],starter:[[0.6,0.3,-0.45],[0.95,2.15,-1.9]],engine:[[-0.55,0.6,0],[1.6,2.6,4.6]],head:[[-0.55,1.15,0],[0.9,2.6,3.2]],transmission:[[1.2,0.3,-0.3],[4.6,3.0,3.6]],joint:[[0.9,0.2,0],[0.2,1.5,2.6]],cvt:[[1.35,0.2,-0.25],[2.9,1.9,1.9]],diff:[[1.6,0.05,-0.7],[3.2,1.5,1.6]],drivetrain:[[1.9,0.2,-0.4],[0.5,3.5,5.0]]};
+const CAMS={cabin:[[-0.6,2.3,-4.0],[2.6,4.6,-10.0]],cluster:[[-1.7,2.95,-3.62],[-1.6,4.9,-7.0]],hvac:[[0.4,2.0,-2.9],[4.2,4.4,-6.8]],carFront:[[0,1.6,-2.5],[9,6.5,11]],crash:[[0,1.5,-4.0],[17,7,5]],carHome:[[0,1.2,-6.8],[18,10,4]],steering:[[-0.6,0.6,-2.6],[2.5,8.5,4.5]],susp:[[0,0.1,-11.6],[9.5,4.0,-17.5]],brakes:[[0,0.3,-6.5],[13,12,3]],under:[[0,-0.4,-8.5],[12,6,-2]],starter:[[0.6,0.3,-0.45],[0.95,2.15,-1.9]],engine:[[-0.55,0.6,0],[1.6,2.6,4.6]],head:[[-0.55,1.15,0],[0.9,2.6,3.2]],transmission:[[1.2,0.3,-0.3],[4.6,3.0,3.6]],joint:[[0.9,0.2,0],[0.2,1.5,2.6]],cvt:[[1.35,0.2,-0.25],[2.9,1.9,1.9]],gears:[[1.75,0.2,-0.55],[4.3,2.5,2.9]],diff:[[1.6,0.05,-0.7],[3.2,1.5,1.6]],drivetrain:[[1.9,0.2,-0.4],[0.5,3.5,5.0]]};
 
 /* ---------------- Engine simulation ---------------- */
 const sim={theta:0,running:false,speed:0.3,step:null,steer:0,steerT:0,absOn:false,hL:0,hR:0,bump:null,start:null,fire:true,temp:88,brake:0,pin:0,arm:0,acA:0,tAng:0,wAng:0,ratio:2.5,ds:null,drive:{on:false,v:0,thr:0.35,auto:null}};
-const TYRE=1.91,FD=4.6,IMIN=0.41,IMAX=2.5,IDLE=750,SLOW=1/40;
-function driveState(v,thr){const wr=v*1000/60/TYRE,out=wr*FD,coast=thr<=0.02,target=coast?1100:1200+thr*thr*5000;
+const TYRE=1.91,FD=4.6,/* CVT; the geared types have their own fd in gearboxes.js */IMIN=0.41,IMAX=2.5,IDLE=750,SLOW=1/40;
+function driveState(v,thr){if(BOX[box].ratios)return gearState(v,thr);const wr=v*1000/60/TYRE,out=wr*FD,coast=thr<=0.02,target=coast?1100:1200+thr*thr*5000;
   const i=out>1?Math.min(IMAX,Math.max(IMIN,target/out)):IMAX,tur=out*i;let eng=tur;
   if(v<0.5)eng=coast?IDLE:IDLE+thr*1600;
   else if(!coast&&i>=IMAX&&tur<target)eng=Math.max(tur,Math.min(target,IDLE+thr*1800));
   else if(tur<IDLE)eng=IDLE;
   return {wr,i,tur,eng,lock:v>=0.5&&eng-tur<25}}
+/* Stepped gearboxes. mt: g = gear selected, at = gear engaged right now (0 while the sleeves move), clu = clutch pedal (0 up, 1 down; the AMT's actuator does the same),
+   sh = shift in progress, man = the user is choosing the gears, sl = sleeve positions, lx/lz = lever position.
+   Dual-clutch: grip and a = clamp and angle of the [odd, even] clutch and shaft, ready = the preselected gear.
+   Automatic: pk = how hard each clutch or brake pack grips, c and s = angles of the double set's carrier and large sun. */
+const mt=sim.mt={g:1,at:0,clu:1,sh:null,man:false,msg:'',msgT:0,sl:[0,0,0,0],lx:0,lz:0,grip:[0,0],a:[0,0],ar:[0,0],ready:0,pk:[0,0,0,0,0],c:0,s:0};
+const OVER=6600,ORD=['N','1st','2nd','3rd','4th','5th','6th'],topG=()=>BOX[box].ratios.length-1,GATE=[[0,0],[1,1],[1,-1],[0,1],[0,-1],[-1,1]];
+const ramp=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
+const inRpm=(v,g)=>v*1000/60/TYRE*BOX[box].fd*BOX[box].ratios[g];
+const upAt=thr=>thr<=0.02?OVER:1700+4600*thr*thr,downAt=thr=>thr<=0.02?1100:1050+1900*thr*thr;
+function bestGear(v,thr){for(let g=topG();g>1;g--)if(inRpm(v,g)>=downAt(thr))return g;return 1}
+function gearState(v,thr){const B=BOX[box],wr=v*1000/60/TYRE,sh=mt.sh,launch=Math.min(3000,IDLE+350+thr*1700);let g=mt.g,tur=inRpm(v,g),eng=tur,clu=0,at=g;
+  if(sh){const k=sh.t/sh.d,a=inRpm(v,sh.from),b=inRpm(v,sh.to);if(!B.cut){g=at=k<0.5?sh.from:sh.to;tur=a+(b-a)*ramp(0.15,0.9,k);eng=Math.max(IDLE,sh.e0+(b-sh.e0)*ramp(0.15,0.95,k))}else{clu=ramp(0,0.22,k)*(1-ramp(0.72,1,k));at=k<0.3?sh.from:k<0.62?0:sh.to;g=k<0.5?sh.from:sh.to;tur=a+(b-a)*ramp(0.3,0.62,k);eng=Math.max(IDLE,sh.e0+(b-sh.e0)*ramp(0.2,0.95,k))}}
+  else if(B.conv){if(v<0.5){tur=0;eng=thr<=0.02?IDLE:IDLE+thr*1600}else if(tur<IDLE)eng=IDLE;else if(thr>0.02&&g===1&&tur<IDLE+thr*1900)eng=Math.max(tur,IDLE+thr*1900)}
+  else if(v<0.5){tur=0;clu=thr<=0.02?1:0.55;eng=thr<=0.02?IDLE:launch}
+  else if(thr<=0.02){if(tur<900){clu=1;eng=IDLE}}
+  else{const lim=g===1?launch:Math.max(900,launch*(1-v/25));if(tur<lim){eng=lim;clu=0.5*(1-tur/lim)}} // above 1st it only slips at a crawl
+  return{wr,i:B.ratios[g],tur,eng,g,at,clu,lock:clu<0.02&&Math.abs(eng-tur)<25}}
+function shiftTo(g){const d=sim.drive;if(g===mt.g&&!mt.sh)return;const e0=(sim.ds||gearState(d.v,d.thr)).eng;if(!sim.running||d.v<0.5){mt.sh=null;mt.g=g;return}mt.sh={from:mt.g,to:g,t:0,d:BOX[box].sh[d.thr>0.8?1:0],e0};mt.g=g}
+function gearMsg(t){mt.msg=t;mt.msgT=t?performance.now():0}
+/* The user picks a gear: allowed unless it would spin the engine past its limit. */
+function pickGear(g){mt.man=true;const d=sim.drive,n=Math.round(inRpm(d.v,g)/100)*100;gearMsg('');
+  if(n>OVER+300&&BOX[box].guard)gearMsg(`<b>The gearbox computer refuses ${ORD[g]}.</b> It would need about ${n.toLocaleString('en-IN')} rpm at this speed.`);
+  else if(BOX[box].guard&&g>1&&n<1000)gearMsg(`<b>The gearbox computer refuses ${ORD[g]} for now.</b> The car is too slow for it, and the engine would struggle.`);
+  else if(n>OVER+300)gearMsg(`<b>${ORD[g]} would need about ${n.toLocaleString('en-IN')} rpm at this speed.</b> Forcing it could wreck the engine, so this simulator won't. Slow down first.`);else shiftTo(g);readouts()}
+function gearTick(dt,d){if(mt.sh){mt.sh.t+=dt;if(mt.sh.t>=mt.sh.d)mt.sh=null}
+  if(!mt.sh&&!mt.man){const n=inRpm(d.v,mt.g);
+    if(n>upAt(d.thr)&&mt.g<topG()){let g=mt.g+1;while(g<topG()&&inRpm(d.v,g)>upAt(d.thr))g++;shiftTo(g)}
+    else if(n<downAt(d.thr)&&mt.g>1){let g=bestGear(d.v,d.thr);while(g<mt.g&&d.thr>0.02&&inRpm(d.v,g)>upAt(d.thr)*0.93)g++;if(g<mt.g)shiftTo(g)}}
+  if(mt.man){const n=inRpm(d.v,mt.g),pull=d.auto&&d.auto.to>d.v;let m='';
+    if(BOX[box].guard&&mt.g>1&&!mt.sh&&n<950){shiftTo(bestGear(d.v,d.thr));m='<b>It changed down by itself.</b> The gearbox computer won\'t let the engine run too slowly.'}
+    else if(n>=OVER-60&&pull&&mt.g<topG())m='<b>Rev limiter.</b> The engine can\'t spin any faster. Change up.';
+    else if(d.thr>0.02&&mt.g>1&&d.v<5&&!mt.sh)m=`<b>Slipping the clutch in ${ORD[mt.g]}.</b> A real car would judder or stall, and the clutch would overheat. Use 1st to pull away.`;
+    else if(d.thr>0.02&&mt.g>1&&n<1150&&!mt.sh)m='<b>Labouring.</b> The engine is turning too slowly to pull well. Change down.';
+    if(m){if(mt.msg!==m)gearMsg(m);mt.msgT=performance.now()}else if(mt.msg&&performance.now()-mt.msgT>3500)gearMsg('')}}
+/* Dual-clutch only: both gears are on one shaft, so its clutch has to open and the drive pauses. */
+const sameShaft=()=>!!(BOX[box].twin&&mt.sh&&mt.sh.from%2===mt.sh.to%2);
+/* How hard the car pulls compared with the CVT's steady rate: more in low gears, nothing while changing. */
+function pullK(d){if(!BOX[box].ratios)return 1;if(mt.sh)return BOX[box].cut||sameShaft()?0:[0,1.3,1,0.8,0.62,0.5,0.45][mt.g];const n=inRpm(d.v,mt.g);if(n>=OVER)return 0;return [0,1.5,1.15,0.85,0.68,0.55,0.47][mt.g]*(mt.g>1&&n<1150?0.35:1)}
+/* Sleeves, lever and pedal glide to where the gear says they should be. Runs in every mode: with the simulator off, the box is in neutral. */
+function gearPose(dt){const B=BOX[box],on=sim.drive.on,s=on?sim.ds:null,at=s?s.at||0:0,k=Math.min(1,dt*16),ease=(a,t,q)=>t.forEach((v,j)=>{a[j]+=(v-a[j])*q});mt.at=at;
+  const sl=[0,0,0,0],put=g=>{const q=B.sleeve&&B.sleeve[g];if(q)sl[q[0]]=q[1]};
+  if(B.twin){const d=sim.drive,sh=mt.sh,up=d.auto?d.auto.to>d.v:d.thr>0.02;let pre=0;
+    if(on&&s){if(sh)pre=(sh.from+sh.to)%2?sh.from:0;else pre=up&&mt.g<topG()?mt.g+1:mt.g-1;put(sameShaft()&&sh.t/sh.d<0.35?sh.from:mt.g);if(pre>0)put(pre)}mt.ready=pre;
+    const g=[0,0];if(on&&s){const hold=1-s.clu;if(sameShaft())g[sh.to%2?0:1]=1-ramp(0.05,0.25,sh.t/sh.d)*(1-ramp(0.7,0.95,sh.t/sh.d));else if(sh){const q=ramp(0.1,0.85,sh.t/sh.d);g[sh.from%2?0:1]+=1-q;g[sh.to%2?0:1]+=q}else g[mt.g%2?0:1]=hold}ease(mt.grip,g,Math.min(1,dt*22));
+    const R=j=>{const q=[mt.g,pre].find(x=>x>0&&x%2===1-j);return on&&s&&sim.running&&q?s.wr*B.fd*B.ratios[q]:0};ease(mt.ar,[R(0),R(1)],Math.min(1,dt*12));mt.a.forEach((v,j)=>{mt.a[j]+=mt.ar[j]*SLOW*2*Math.PI*dt/60})}
+  else if(at)put(at);
+  if(B.packs)ease(mt.pk,[0,1,2,3,4].map(j=>on&&B.packs[mt.g].includes(j)?1:0),Math.min(1,dt*9));
+  ease(mt.sl,sl,k);const L=B.gate?(on?B.gate[1]:B.gate[0]):on?GATE[at]:GATE[0];mt.lx+=(L[0]-mt.lx)*k;mt.lz+=(L[1]-mt.lz)*k;
+  mt.clu+=((s?s.clu||0:(sim.running||sim.start?1:0))-mt.clu)*Math.min(1,dt*22);
+  const z=[...mt.sl,...mt.grip,...mt.pk,mt.lx,mt.lz,mt.clu];mt.moving=!!mt.z&&z.some((v,i)=>Math.abs(v-mt.z[i])>2e-4);mt.z=z}
+/* Automatic: turn the double planetary set. The carrier's share of input speed is known for each gear; the output is tied to the wheels, which fixes the rest. */
+function planetTick(s,k){const B=BOX[box],Z=B.z,sh=mt.sh,C=g=>B.carrier[g],q=sh?ramp(0.15,0.9,sh.t/sh.d):1,c=s.tur*(sh?C(sh.from)+(C(sh.to)-C(sh.from))*q:C(mt.g)),R=s.wr*B.fd;mt.c+=c*k;mt.s+=(c*(Z.r+Z.s2)-R*Z.r)/Z.s2*k}
+const footThr=()=>{const d=sim.drive;if(!d.on)return 0;return mt.sh&&BOX[box].cut?d.thr*(1-ramp(0,0.2,mt.sh.t/mt.sh.d)*(1-ramp(0.75,1,mt.sh.t/mt.sh.d))):d.thr}; // the driver lifts off to change gear
 function setDrive(on,o){const d=sim.drive;d.on=!!on;if(o){if('v' in o)d.v=o.v;if('thr' in o)d.thr=o.thr;d.auto=o.auto?Object.assign({},o.auto):null}
-  if(on){sim.running=!reduce;sim.step=null;sim.ds=driveState(d.v,d.thr)}
+  if(on){sim.running=!reduce;sim.step=null;mt.sh=null;mt.man=false;gearMsg('');if(BOX[box].ratios)mt.g=bestGear(d.v,d.thr);sim.ds=driveState(d.v,d.thr)}
   document.body.classList.toggle('drv',d.on);$('#drive').style.display=d.on?'block':'none';if(isPhone()&&three){if(isMob()&&d.on&&sheet.at!=='peek'){setSheet('peek');sheet.auto=true}else if(!d.on&&sheet.auto)setSheet('half');else updateFit(true)}syncToolbar();syncDrive();readouts()}
 function syncDrive(){document.querySelectorAll('#thrBtns button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.thr-sim.drive.thr)<1e-6))}
-function readouts(){const d=sim.drive;if(!d.on)return;const s=sim.ds||driveState(d.v,d.thr);
+function readouts(){const d=sim.drive;if(!d.on)return;let s=sim.ds||driveState(d.v,d.thr);const geared=!!BOX[box].ratios;if(geared&&!sim.running)s=sim.ds=driveState(d.v,d.thr);
   $('#rEng').textContent=(Math.round(s.eng/10)*10).toLocaleString('en-IN')+' rpm';const bar=$('#rEngBar');bar.style.width=Math.min(100,s.eng/7000*100)+'%';bar.style.background=s.eng>6000?'#ff5a4c':'#ff8a3d';
-  $('#rRat').textContent=s.i.toFixed(2)+' : 1';$('#rTc').textContent=s.lock?'Locked':(d.v<0.5?'Slipping (held)':'Slipping');$('#rWh').textContent=Math.round(s.wr)+' rpm';
+  $('#lRat').textContent=geared?'Gear':'CVT ratio';$('#lTc').textContent=BOX[box].twin?'Clutches':geared&&!BOX[box].conv?'Clutch':'Converter';
+  $('#rRat').textContent=geared?(mt.sh?`${ORD[mt.sh.from]} → ${ORD[mt.sh.to]}`:`${ORD[s.g]} · ${s.i.toFixed(2)}`):s.i.toFixed(2)+' : 1';
+  const half=mt.g%2?'Odd':'Even';$('#rTc').textContent=BOX[box].twin?(mt.sh?'Swapping':s.clu>0.9?'Both open':s.clu>0.02?half+' slipping':half+(mt.ready>0?` · ${ORD[mt.ready]} ready`:'')):geared&&!BOX[box].conv?(s.clu>0.9?(BOX[box].guard?'Open':'Pressed'):s.clu>0.02||!s.lock?'Slipping':'Engaged'):s.lock?'Locked':(d.v<0.5?'Slipping (held)':'Slipping');
+  if(geared){document.querySelectorAll('#gearBtns button').forEach(b=>{const g=+b.dataset.g;b.classList.toggle('on',g===mt.g);b.classList.toggle('auto',!g&&!mt.man)});const m=$('#gbMsg');if(m._t!==mt.msg){m._t=mt.msg;m.innerHTML=mt.msg;m.hidden=!mt.msg;if(isPhone())updateFit(true)}}$('#rWh').textContent=Math.round(s.wr)+' rpm';
   $('#dv').value=Math.round(d.v);$('#dvTxt').textContent=Math.round(d.v)+' km/h'}
 $('#drive').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=sim.drive;
   if(b.dataset.thr!==undefined){d.thr=+b.dataset.thr;syncDrive();return}
+  if(b.dataset.g!==undefined){const g=+b.dataset.g;if(g)pickGear(g);else{mt.man=false;gearMsg('')}readouts();return}
   const r=b.dataset.dr;if(r==='go'){if(d.thr<=0.02)d.thr=0.6;d.auto={to:100}}else if(r==='lift'){d.thr=0;d.auto={to:0,rate:3}}else if(r==='stop'){d.thr=0;d.auto={to:0,rate:11}}
   sim.running=true;syncDrive();syncToolbar()});
-$('#dv').addEventListener('input',e=>{sim.drive.v=+e.target.value;sim.drive.auto=null;readouts()});
+$('#dv').addEventListener('input',e=>{let v=+e.target.value;if(BOX[box].ratios&&mt.man&&inRpm(v,mt.g)>OVER){v=sim.drive.v=Math.floor(OVER/inRpm(1,mt.g));gearMsg(`<b>That's as fast as ${ORD[mt.g]} can go.</b> The engine is at its limit. Change up.`)}sim.drive.v=v;sim.drive.auto=null;readouts()});
 function runScenario(k){const sc=SCN[k];if(!sc)return;sim.lastSc=k;if(!state.xray){state.xray=true;applyVisual()}setDrive(true,sc[0]);
   const el=$('#scTxt');if(el)el.innerHTML=sc[1];document.querySelectorAll('#scBtns .btn').forEach(b=>b.classList.toggle('pri',b.dataset.sc===k))}
 const FIRE=[0,540,180,360];
@@ -93,11 +152,11 @@ const STROKES=[['Power','#ff8a1e'],['Exhaust','#8a9099'],['Intake','#4da3ff'],['
 let upV=null,tmpV=null,colA=null,colB=null;
 const glowing=id=>state.sel===id||state.hover===id; // selected or hovered parts keep their highlight glow
 function updateEngine(){
-  const T=three,deg=sim.theta*180/Math.PI;
-  T.crankG.rotation.x=-sim.theta;T.camG.rotation.x=-sim.theta/2;
+  const T=three,deg=sim.theta*180/Math.PI,th=sim.theta*T.box.dir; // dir: which way the crank turns with this transmission
+  T.crankG.rotation.x=-th;T.camG.rotation.x=-th/2;
   for(let i=0;i<4;i++){const ph=sim.theta+T.OFF[i],s=Math.sin(ph),c=Math.cos(ph);
     const py=T.YC+T.R*c+Math.sqrt(T.LR*T.LR-(T.R*s)**2);T.pistons[i].position.y=py;
-    const pinY=T.YC+T.R*c,pinZ=-T.R*s,rd=T.rods[i];
+    const pinY=T.YC+T.R*c,pinZ=-T.R*s*T.box.dir,rd=T.rods[i];
     tmpV.set(0,py-pinY,-pinZ);const len=tmpV.length();rd.position.set(T.CX[i],(py+pinY)/2,pinZ/2);rd.scale.y=len;rd.quaternion.setFromUnitVectors(upV,tmpV.normalize());
     const top=py+0.09,ch=T.chambers[i];ch.position.y=(top+T.HB)/2;ch.scale.y=Math.max(0.001,T.HB-top);
     const k=cyc(i,deg),st=Math.floor(k/180),u=(k%180)/180,mt=ch.material;
@@ -111,13 +170,13 @@ function updateEngine(){
   for(const v of T.valves){const k=cyc(v.i,deg);let lift=0;
     if(v.t==='i'&&k>=360&&k<=540)lift=Math.sin((k-360)/180*Math.PI);if(v.t==='e'&&k>=180&&k<=360)lift=Math.sin((k-180)/180*Math.PI);
     v.g.position.y=T.HB-0.01-lift*0.055}
-  for(const p of T.pulleys)p.m.rotation.x=-sim.theta*(0.2/p.r);
-  T.impG.rotation.x=-sim.theta;T.turG.rotation.x=-sim.tAng;T.priG.rotation.x=-sim.tAng;T.secG.rotation.x=-sim.wAng*2.85;T.pinG.rotation.x=-sim.wAng*2.85;T.ringG.rotation.x=sim.wAng;
-  for(const g of T.wheelGs)g.rotation.x=sim.wAng;T.setRatio(sim.drive.on?sim.ratio:IMAX);
-  T.altRot.rotation.x=-sim.theta*2;T.wpImp.rotation.x=-sim.theta*(0.2/0.11);T.opIn.rotation.x=-sim.theta;T.opOut.rotation.x=-sim.theta*0.8;
-  if(cab.ac)cab.acA0=-sim.theta*(0.2/0.14);const acA=cab.acA0||0;T.acRot.rotation.x=acA;for(const p of T.acPist)p.position.x=-1.66+0.025*Math.sin(acA+p.userData.an);
-  const thr=sim.drive.on?sim.drive.thr:0,go=sim.running||!!sim.start;T.tDisc.rotation.z=go?0.12+thr*1.25:0.05;
-  T.stArm.rotation.x=-sim.arm;T.pinion.position.x=0.7+0.085*sim.pin;T.pinion.rotation.x=sim.pin>0.9?sim.theta*(0.55/0.06):-sim.arm*0.3;
+  for(const p of T.pulleys)p.m.rotation.x=-th*(0.2/p.r);
+  sim.partLit=glowing('clutchPacks');T.box.tick(sim,!glowing('gearShafts')&&!glowing('dctGears'));
+  for(const g of T.wheelGs)g.rotation.x=sim.wAng;
+  T.altRot.rotation.x=-th*2;T.wpImp.rotation.x=-th*(0.2/0.11);T.opIn.rotation.x=-th;T.opOut.rotation.x=-th*0.8;
+  if(cab.ac)cab.acA0=-th*(0.2/0.14);const acA=cab.acA0||0;T.acRot.rotation.x=acA;for(const p of T.acPist)p.position.x=-1.66+0.025*Math.sin(acA+p.userData.an);
+  const thr=footThr(),go=sim.running||!!sim.start;T.tDisc.rotation.z=go?0.12+thr*1.25:0.05;
+  T.stArm.rotation.x=-sim.arm;T.pinion.position.x=0.7+0.085*sim.pin;T.pinion.rotation.x=sim.pin>0.9?th*(0.55/0.06):-sim.arm*0.3;
   const op=thermoOpen();T.tValve.position.z=0.39-0.05*op;
   const be=sim.brake*(sim.absOn&&sim.drive.v>3?(Math.sin(performance.now()/1000*2*Math.PI*7)>0?1:0.35):1);
   for(const p of T.pads)p.position.x=p.userData.bx+p.userData.side*(0.08-0.035*be);
@@ -145,6 +204,23 @@ function setRunning(on){sim.running=!!on;if(on)sim.step=null;syncToolbar()}
 function speedFromSlider(v){return 0.04+Math.pow(v/100,2)*5}
 function setSpeed(v){$('#spd').value=v;sim.speed=speedFromSlider(+v);$('#spdTxt').textContent='≈'+Math.round(sim.speed*60)+' rpm'}
 function stepStroke(){const deg=sim.theta*180/Math.PI;const to=(Math.floor(deg/180+1e-6)+1)*180*Math.PI/180;sim.running=false;sim.step={from:sim.theta,to,t0:performance.now(),dur:reduce?1:750};if(!state.xray){state.xray=true;applyVisual()}syncToolbar()}
+
+/* ---------------- Transmission choice ----------------
+   gearboxes.js swaps the text (useText), scene.js swaps the 3D parts (useBox). The camera, X-ray, simulator and lesson stay as they were. */
+let box='cvt';try{const b=localStorage.getItem('cityCourse.box');if(b&&BOX[b])box=b}catch(e){}
+useText(box);
+function setBox(id){if(!BOX[id]||id===box)return;const old=box;box=id;try{localStorage.setItem('cityCourse.box',id)}catch(e){}
+  useText(id);const to=i=>{if(P[i])return i;const c=(BOX[old].back&&BOX[old].back[i]||[i])[0];return P[c]?c:(BOX[id].swap&&BOX[id].swap[c]||['transmission'])[0]},many=i=>P[i]?[i]:BOX[id].swap&&BOX[id].swap[i]||[to(i)];
+  if(state.focus){const l=state.view&&state.view.type==='lesson'&&L[state.lesson].scene;state.focus=l&&l.focus?new Set(l.focus):new Set([...state.focus].flatMap(many))}
+  if(state.sel)state.sel=to(state.sel);state.hover=null;
+  for(const k in lblEls){lblEls[k].remove();delete lblEls[k]}
+  if(three)three.box=three.useBox(id);
+  sim.lastSc=sim.lastSc&&SCN[sim.lastSc]?sim.lastSc:null;const d=sim.drive;mt.sh=null;mt.man=false;gearMsg('');if(BOX[id].ratios)mt.g=bestGear(d.v,d.thr);sim.ds=d.on?driveState(d.v,d.thr):null;
+  boxUI();applyVisual();
+  const v=state.view;if(v&&v.type==='part'){v.id=to(v.id);if(P[v.id].carOnly&&!state.car)setCar(true);renderPart();renderNav()}else{state.ltab=0;relesson()}
+  updateProgress();needDraw()}
+function boxUI(){$('#hdrBox').textContent=BOX[box].hdr;$('#gearBtns').hidden=!BOX[box].ratios;if(BOX[box].ratios)$('#gearBtns').innerHTML='<button data-g="0" title="Let the simulator change gear">Auto</button>'+BOX[box].ratios.slice(1).map((q,i)=>`<button data-g="${i+1}">${i+1}</button>`).join('');$('#gbMsg').hidden=true;$('#gbMsg')._t='';readouts();const s=$('#boxSel');if(s)s.value=box}
+$('#sysChips').addEventListener('change',e=>{if(e.target.id==='boxSel'){setBox(e.target.value);e.target.blur()}});
 
 /* ---------------- Labels ---------------- */
 /* One toolbar toggle ("i Labels", key L), kept between visits. Off: no labels at all, for a clear view.
@@ -193,14 +269,14 @@ function syncToolbar(){
   const fl=$('#bFlow');fl.classList.toggle('on',!!state.flows);fl.setAttribute('aria-pressed',!!state.flows);
   const cb=$('#bCar');cb.classList.toggle('on',!!state.car);cb.setAttribute('aria-pressed',!!state.car);
   const dv=$('#bDrive');dv.classList.toggle('on',sim.drive.on);dv.setAttribute('aria-pressed',sim.drive.on);
-  document.querySelectorAll('#sysChips .chip').forEach(c=>c.classList.toggle('on',(c.dataset.sys||null)===state.sys));
+  document.querySelectorAll('#sysChips button.chip').forEach(c=>c.classList.toggle('on',(c.dataset.sys||null)===state.sys));
 }
 function renderSysChips(){
   let h=`<button class="chip" data-sys="">All parts</button>`;
   for(const k in SYS)h+=`<button class="chip" data-sys="${k}" style="--c:${SYS[k].c}"><i></i>${SYS[k].n}</button>`;
-  $('#sysChips').innerHTML=h;
+  $('#sysChips').innerHTML=`<label class="chip gbx" title="Choose the transmission"><span>Transmission</span><select id="boxSel" aria-label="Transmission">${Object.keys(BOX).map(k=>`<option value="${k}"${k===box?' selected':''}>${BOX[k].n}</option>`).join('')}</select></label>`+h;
 }
-$('#sysChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=b.dataset.sys||null;state.sys=(s&&state.sys!==s)?s:null;state.focus=null;state.flowSel=SYS2FLOW[state.sys]||null;flowLegend();applyVisual();
+$('#sysChips').addEventListener('click',e=>{const b=e.target.closest('button.chip');if(!b)return;const s=b.dataset.sys||null;state.sys=(s&&state.sys!==s)?s:null;state.focus=null;state.flowSel=SYS2FLOW[state.sys]||null;flowLegend();applyVisual();
   if(state.sys)frameSet(PARTS.filter(p=>p.sys===state.sys&&visiblePart(p)).map(p=>p.id));else resetView()});
 $('#bX').addEventListener('click',()=>{state.xray=!state.xray;applyVisual();if(state.xray&&!state.sel&&!state.sys)flyTo(new THREE.Vector3(...CAMS.engine[0]),new THREE.Vector3(...CAMS.engine[1]))});
 $('#bRun').addEventListener('click',()=>{sim.start=null;sim.fire=true;sim.pin=0;setRunning(!sim.running)});
@@ -262,7 +338,7 @@ $('#course').addEventListener('click',e=>{const b=e.target.closest('[data-lesson
 
 /* ---------------- Lessons ---------------- */
 function partChips(ids){return `<div class="pchips">${ids.map(id=>`<button class="pc${prog.seen[id]?' seen':''}" data-part="${id}" style="--c:${SYS[P[id].sys].c}"><i></i>${P[id].name}</button>`).join('')}</div>`}
-function quizHTML(key,p){const sh=shuffled(key,p.q.o.length),ans=key.startsWith('fq')?prog.fq[key]:prog.quiz[p.id];
+function quizHTML(key,p){const sh=shuffled(key,p.q.o.length),ans=(key.startsWith('fq')?prog.fq:prog.quiz)[key];
   let h=`<div class="qq">${p.q.q}</div>`;
   sh.forEach(oi=>{let c='';if(ans!==undefined){if(oi===0)c=' ok';else if(oi===ans)c=' bad'}h+=`<button class="opt${c}" data-q="${key}" data-o="${oi}"${ans!==undefined?' disabled':''}>${p.q.o[oi]}</button>`});
   if(ans!==undefined)h+=`<p class="exp"><b>${ans===0?'Correct.':'Not quite.'}</b> ${p.q.e}</p>`;return h}
@@ -280,7 +356,8 @@ function openLesson(id,keepScene){
   if(three&&!keepScene)applyScene(l.scene||{});
   let h=`<p class="eyebrow">Module ${l.m+1} · Lesson ${l.i+1} of ${LESSONS.length}</p><h2>${l.t}</h2>${l.body}`;
   if(l.extra==='cvt')h+=`<div class="cvt"><svg id="cvtSvg" viewBox="0 0 360 200" role="img" aria-label="CVT pulleys diagram"></svg><input type="range" id="cvtR" min="0" max="100" value="0" aria-label="CVT ratio from pulling away to cruising"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:#9aa1ab"><span>Pulling away</span><span>Cruising</span></div><p id="cvtTxt"></p></div><p style="font-size:14px;color:var(--muted)">Ratios are illustrative, not this car's exact figures.</p>`;
-  if(l.extra==='check')h+=CHECKS.map(([pid,t,s],i)=>`<div class="check"><input type="checkbox" id="chk${i}" data-chk="${i}"${prog.check[i]?' checked':''}><label for="chk${i}"><strong>${t}</strong><br><span>${s}</span></label><button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button></div>`).join('')+`<p class="note" style="margin-top:14px">This car has electric power steering, so there's no steering fluid to check. CVT fluid is checked and changed by the service centre.</p>`;
+  if(l.extra==='gears')h+=`<div class="cvt"><svg id="gearSvg" viewBox="0 0 360 200" role="img" aria-label="Two meshing gears"></svg><div class="seg" id="gearPick">${BOX[box].ratios.slice(1).map((q,i)=>i+1).map(g=>`<button type="button" data-gw="${g}">${ORD[g]}</button>`).join('')}</div><p id="gearTxt"></p></div><p style="font-size:14px;color:var(--muted)">Tooth counts and ratios are illustrative, not this car's exact figures. The 3D model uses the same ones.</p>`;
+  if(l.extra==='check')h+=CHECKS.map(([pid,t,s],i)=>`<div class="check"><input type="checkbox" id="chk${i}" data-chk="${i}"${prog.check[i]?' checked':''}><label for="chk${i}"><strong>${t}</strong><br><span>${s}</span></label><button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button></div>`).join('')+`<p class="note" style="margin-top:14px">This car has electric power steering, so there's no steering fluid to check. ${BOX[box].fluid}</p>`;
   if(l.scene&&typeof l.scene.flows==='string'&&FLOWTXT[l.scene.flows])h+=`<div class="try"><b>Flow view:</b> ${FLOWTXT[l.scene.flows]}</div>`;
   if(l.extra==='start')h+=`<div class="ctl"><button class="btn pri" data-act="start">▶ Watch a start</button><button class="btn" data-act="coldstart">Cold start</button></div><p style="font-size:14.5px;color:var(--muted)">X-ray is on: watch the purple pinion slide into the ring gear, the yellow current flow to the starter, and the first sparks.</p>`;
   if(l.extra==='cool')h+=`<div class="ctl"><button class="btn pri" data-act="coldstart">▶ Cold start</button></div><div class="ecu" id="ecuRows" data-keys="temp,thermo,route,fan"></div><p style="font-size:13.5px;color:var(--muted)">Warm-up is sped up about 20 times so you don't have to wait.</p>`;
@@ -301,15 +378,15 @@ ${step(3,'Switch off','Pause the engine. MAP now reads outside air pressure (abo
 <div class="ctl sm"><span>Wipers</span>${[['0','Off'],['1','Slow'],['2','Fast']].map(([v,t])=>`<button class="btn" data-act="wipe" data-v="${v}">${t}</button>`).join('')}<button class="btn" data-act="foot">Press brake</button></div>`;
   if(l.extra==='crash')h+=`<div class="ctl"><button class="btn pri" data-act="crash">▶ Run crash test (slow motion)</button><button class="btn" data-act="crashReset">Reset</button></div>`;
   if(l.extra==='trouble')h+=`<div class="ctl">${Object.entries(TREES).map(([k,t])=>`<button class="btn${state.tr&&state.tr.k===k?' pri':''}" data-act="tr" data-v="${k}">${t.t}</button>`).join('')}</div><div id="trBox"></div>`;
-  if(l.extra==='used')h+=`<p class="score" id="usedScore"></p>`+USED.map(([sec,items],si)=>`<h4>${sec}</h4>`+items.map(([t,tip,pid],ii)=>{const k=si+'_'+ii,on=!!prog.used[k];return `<div class="check"><input type="checkbox" id="u${k}" data-uchk="${k}"${on?' checked':''}><label for="u${k}"><strong>${t}</strong>${tip?`<br><span>${tip}</span>`:''}</label>${pid?`<button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button>`:'<span></span>'}</div>`}).join('')).join('')+`<div class="ctl"><button class="btn" data-act="usedReset">Clear all ticks</button></div>`;
-  if(l.extra==='myths'){let ok=0,n=0;h+=MYTHS.map(([q,tr,ex],i)=>{const a=prog.myth[i];if(a!==undefined){n++;if((a===1)===tr)ok++}return `<div class="quiz"><div class="qq">${i+1}. ${q}</div>${a===undefined?`<div class="ctl"><button class="btn" data-act="myth" data-i="${i}" data-v="1">True</button><button class="btn" data-act="myth" data-i="${i}" data-v="0">Myth</button></div>`:`<p class="exp"><b>${(a===1)===tr?'Correct':'Not quite'}: it\'s ${tr?'true':'a myth'}.</b> ${ex}</p>`}</div>`}).join('');
+  if(l.extra==='used')h+=`<p class="score" id="usedScore"></p>`+USED.map(([sec,items],si)=>`<h4>${sec}</h4>`+items.map(([t,tip,pid,qk],ii)=>{const k=si+'_'+ii+(qk||''),on=!!prog.used[k];return `<div class="check"><input type="checkbox" id="u${k}" data-uchk="${k}"${on?' checked':''}><label for="u${k}"><strong>${t}</strong>${tip?`<br><span>${tip}</span>`:''}</label>${pid?`<button class="pc" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><i></i>Show</button>`:'<span></span>'}</div>`}).join('')).join('')+`<div class="ctl"><button class="btn" data-act="usedReset">Clear all ticks</button></div>`;
+  if(l.extra==='myths'){let ok=0,n=0;h+=MYTHS.map(([q,tr,ex,qk],n0)=>{const i=n0+(qk||''),a=prog.myth[i];if(a!==undefined){n++;if((a===1)===tr)ok++}return `<div class="quiz"><div class="qq">${n0+1}. ${q}</div>${a===undefined?`<div class="ctl"><button class="btn" data-act="myth" data-i="${i}" data-v="1">True</button><button class="btn" data-act="myth" data-i="${i}" data-v="0">Myth</button></div>`:`<p class="exp"><b>${(a===1)===tr?'Correct':'Not quite'}: it\'s ${tr?'true':'a myth'}.</b> ${ex}</p>`}</div>`}).join('');
     h+=`<p class="score">${n?ok+' of '+n+' right':''}${n===MYTHS.length?' · all done':''}</p><div class="ctl"><button class="btn" data-act="mythReset">Start again</button></div>`}
   if(l.extra==='steer')h+=`<label class="dl" style="color:var(--ink);grid-template-columns:auto minmax(0,1fr) 48px">Steering <input type="range" id="steerL" min="-100" max="100" value="0" aria-label="Steering wheel"><b id="steerLT">0°</b></label>
 <div class="ctl"><button class="btn" data-act="steerTo" data-v="-1">Full right lock</button><button class="btn" data-act="steerTo" data-v="0">Straight</button><button class="btn" data-act="steerTo" data-v="1">Full left lock</button></div><p class="note" id="ackTxt">Wheels straight. Move the slider to turn.</p><p style="font-size:13.5px;color:var(--muted)">Angles are illustrative.</p>`;
   if(l.extra==='bump')h+=`<div class="ctl"><button class="btn pri" data-act="bump" data-side="l">Bump: left rear</button><button class="btn" data-act="bump" data-side="r">Bump: right rear</button><button class="btn" data-act="bump" data-side="b">Bump: both rear</button></div>`;
   if(l.extra==='brakes')h+=`<div class="ctl"><button class="btn pri" data-act="brk" data-b="normal">Normal stop from 60</button><button class="btn" data-act="brk" data-b="panic">Panic stop with ABS</button></div>`;
   if(l.extra==='symptoms')h+=`<div class="steps">${SYMPT.map(([t,pid])=>`<button class="step" data-part="${pid}" style="--c:${SYS[P[pid].sys].c}"><b class="n">!</b><div><strong>${t}</strong><span>Likely involves: ${P[pid].name} →</span></div></button>`).join('')}</div><p class="note">These are common causes, not a diagnosis. When in doubt, especially with brakes, oil pressure or overheating, get the car checked before driving on.</p>`;
-  if(l.extra==='final'){let sc=0,n=0;h+=FINAL.map((pid,i)=>{const k='fq'+i;if(prog.fq[k]!==undefined){n++;if(prog.fq[k]===0)sc++}return `<div class="quiz"><h4>Question ${i+1}</h4>${quizHTML(k,P[pid])}</div>`}).join('');
+  if(l.extra==='final'){let sc=0,n=0;h+=FINAL.map((pid,i)=>{const k='fq'+i+(P[pid].qk||'');if(prog.fq[k]!==undefined){n++;if(prog.fq[k]===0)sc++}return `<div class="quiz"><h4>Question ${i+1}</h4>${quizHTML(k,P[pid])}</div>`}).join('');
     if(n===FINAL.length)h+=`<div class="quiz"><div class="score">${sc} / ${FINAL.length}</div><p>${sc>=Math.ceil(FINAL.length*0.55)?'Excellent. You know your way around the engine bay.':sc>=Math.ceil(FINAL.length*0.4)?'Solid. Revisit the lessons for the ones you missed.':'Good start. Work back through the part levels and try again.'}</p><button class="btn" data-act="retry">Retake quiz</button></div>`}
   if(l.levels){const lt=Math.min(state.ltab||0,l.levels.length-1);h+=`<div class="depth" role="tablist">${l.levels.map((x,i)=>`<button role="tab" aria-selected="${i===lt}" class="${i===lt?'on':''}" data-ltab="${i}">${x.t}</button>`).join('')}</div><div class="lvl">${l.levels[lt].h}${lt<l.levels.length-1?`<button class="btn deeper" data-act="ldeeper">Go deeper: ${l.levels[lt+1].t.replace(/^\d · /,'')} ↓</button>`:''}</div>`}
   if(MORE[id])h+=`<h4>Go deeper</h4>`+MORE[id].map(([t,x])=>`<details class="more"><summary>${t}</summary><div>${x}</div></details>`).join('');
@@ -318,6 +395,7 @@ ${step(3,'Switch off','Pause the engine. MAP now reads outside air pressure (abo
   $('#pin').innerHTML=h;$('#panel').scrollTop=0;
   if(l.extra==='dash')renderDash();if(l.extra==='trouble')renderTrouble();if(l.extra==='used')usedScore();if(l.extra==='hvac'){syncCabBtns();hvRead()}if(l.extra==='lights')syncCabBtns();
   if(l.extra==='cvt'){drawCVT(0);$('#cvtR').addEventListener('input',e=>drawCVT(e.target.value/100))}
+  if(l.extra==='gears'){drawGears(state.gw||1);$('#gearPick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)drawGears(+b.dataset.gw)})}
   renderNav();
 }
 function drawCVT(t){
@@ -326,6 +404,18 @@ function drawCVT(t){
   $('#cvtSvg').innerHTML=`<line x1="${x1}" y1="${y-rd}" x2="${x2}" y2="${y-rn}" stroke="#d8dde3" stroke-width="7"/><line x1="${x1}" y1="${y+rd}" x2="${x2}" y2="${y+rn}" stroke="#d8dde3" stroke-width="7"/>${pul(x1,rd,'Engine side','#ff5a4c')}${pul(x2,rn,'Wheel side','#7bd66b')}`;
   $('#cvtTxt').innerHTML=`<b>${ratio.toFixed(2)} : 1</b> · ${ratio>1.6?'Like 1st gear: the engine turns much faster than the output, for strong pull from rest.':ratio>0.85?'Like a middle gear: brisk acceleration through town.':'Like top gear: the output turns faster than the engine, for quiet, economical cruising.'}`;
 }
+
+/* Lesson picture for a stepped gearbox: the chosen pair of gears, drawn with its real tooth counts. */
+function drawGears(g){g=Math.min(g,topG());state.gw=g;document.querySelectorAll('#gearPick button').forEach(q=>q.classList.toggle('on',+q.dataset.gw===g));const kmh=Math.round(3000/BOX[box].ratios[g]/BOX[box].fd*TYRE*60/1000);
+  if(BOX[box].packs){ // automatic: which clutches and brakes are on
+    const N=[['Clutch A','carrier 1 → small sun','#ff7aa8'],['Clutch B','carrier 1 → large sun','#4d9dff'],['Clutch C','input → carrier 2','#b58cff'],['Brake 1','stops the large sun','#4d9dff'],['Brake 2','stops carrier 2','#b58cff']];
+    $('#gearSvg').innerHTML=N.map(([n,t,c],i)=>{const on=BOX[box].packs[g].includes(i),y=8+i*37;return `<rect x="6" y="${y}" width="348" height="31" rx="8" fill="${on?c:'#20252c'}"/><text x="18" y="${y+21}" fill="${on?'#111':'#8c94a0'}" font-size="14.5" font-weight="700" font-family="Barlow">${n}</text><text x="100" y="${y+21}" fill="${on?'#111':'#8c94a0'}" font-size="13.5" font-family="Barlow">${t}</text><text x="342" y="${y+21}" text-anchor="end" fill="${on?'#111':'#5d6570'}" font-size="13" font-weight="700" font-family="Barlow">${on?'ON':'off'}</text>`}).join('');
+    $('#gearTxt').innerHTML=`<b>${ORD[g]}: ${BOX[box].ratios[g].toFixed(2)} : 1</b> · ${BOX[box].gearTxt[g]} At 3,000 rpm: about ${kmh} km/h.`;return}
+  const [a,b]=BOX[box].teeth[g],R=100/(a+b),ra=a*R,rb=b*R,xa=180-rb,xb=180+ra,y=88;
+  const gear=(x,n,r,c,ph)=>{let d='';for(let k=0;k<n;k++){const s=Math.PI*2/n,t=k*s+ph;[[-0.3,-3],[-0.16,3.5],[0.16,3.5],[0.3,-3]].forEach(([o,h],i)=>{d+=(k||i?'L':'M')+(x+Math.cos(t+o*s)*(r+h)).toFixed(1)+' '+(y+Math.sin(t+o*s)*(r+h)).toFixed(1)})}return `<path d="${d}Z" fill="#2a2f37" stroke="${c}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="7" fill="#9aa1ab"/>`};
+  $('#gearSvg').innerHTML=gear(xa,a,ra,BOX[box].twin?(g%2?'#ffc94a':'#4d9dff'):'#ff8a3d',0)+gear(xb,b,rb,'#6fd46a',Math.PI+Math.PI/b)+`<text x="172" y="188" text-anchor="end" fill="#ff8a3d" font-size="13" font-weight="600" font-family="Barlow">Engine side: ${a} teeth</text><text x="188" y="188" fill="#6fd46a" font-size="13" font-weight="600" font-family="Barlow">Wheel side: ${b} teeth</text>`;
+  const r=b/a,v=kmh;
+  $('#gearTxt').innerHTML=`<b>${ORD[g]}: ${b} ÷ ${a} = ${r.toFixed(2)} : 1</b> · ${BOX[box].gearTxt[g]} At 3,000 rpm: about ${v} km/h.`}
 
 function relesson(){const p=$('#panel'),st=p.scrollTop,ws=window.scrollY;openLesson(state.lesson,true);p.scrollTop=st;window.scrollTo(0,ws);const sc=document.querySelector('#scTxt');if(sc&&sim.lastSc)sc.innerHTML=SCN[sim.lastSc][1]}
 /* ---------------- Part view ---------------- */
@@ -353,7 +443,7 @@ function renderPart(){
   <div class="lvl">${v.tab<4?`<div class="gauge">Depth ${gauge}</div>`:''}${TF[v.tab]==='i'?INSH.map(([k,t])=>`<div class="ins" style="--c:${sc}"><h4>${t}</h4><p>${p.i[k]}</p></div>`).join(''):[].concat(p[TF[v.tab]]).map(t=>`<p>${t}</p>`).join('')}
   ${NEXT[v.tab]?`<button class="btn deeper" data-act="deeper">${NEXT[v.tab]}</button>`:''}</div>
   ${p.act?`<div class="ctl">${p.act.map(([a,t])=>`<button class="btn pri" data-act="${a}">${t}</button>`).join('')}</div>`:''}
-  <div class="quiz"><h4>Quick check</h4>${quizHTML(p.id,p)}</div>`;
+  <div class="quiz"><h4>Quick check</h4>${quizHTML(p.id+(p.qk||''),p)}</div>`;
   if(rel.length)h+=`<h4>Also in ${SYS[p.sys].n.toLowerCase()}</h4>`+partChips(rel);
   $('#pin').innerHTML=h;
   const d=$('#pin .depth'),on=d&&d.querySelector('.on');if(on)d.scrollLeft=on.offsetLeft-d.offsetLeft-40; // six tabs don't fit a phone
@@ -575,7 +665,7 @@ function updateCabin(now,dt){const T=three,go=sim.running||!!sim.start;
   L.beams.forEach(b=>{b.visible=state.car&&(lm==='low'||lm==='high');b.rotation.x=lm==='low'?0.1:0;b.material.opacity=lm==='high'?0.13:0.09});
   if(cab.wipe>0){cab.wA+=dt*cab.wDir*(cab.wipe===2?3.2:1.5);if(cab.wA>1.55){cab.wA=1.55;cab.wDir=-1}if(cab.wA<0){cab.wA=0;cab.wDir=1}}else{cab.wA=Math.max(0,cab.wA-dt*2);cab.wDir=1}
   T.wiperArms.forEach(a=>a.rotation.z=cab.wA);
-  T.brakePedal.rotation.x=-0.3*brk;T.accPedal.rotation.x=-0.35*(sim.drive.on?sim.drive.thr:0);
+  T.brakePedal.rotation.x=-0.3*brk;T.accPedal.rotation.x=-0.35*footThr();
   T.dummyG.visible=state.car&&!!state.dummy;
   if(!cab.crash)T.barrier.visible=state.car&&!!state.dummy;
   if(cab.crash){const e=(now-cab.crash.t0)/1000,e0=e-0.6;let ci=0;CRASHCAPS.forEach((c,i)=>{if(e>=c[0])ci=i});if(ci!==cab.crash.ci){cab.crash.ci=ci;caption(CRASHCAPS[ci][1])}
@@ -599,7 +689,7 @@ function drawCluster(now){const T=three,c=T.clusterCv.getContext('2d'),W=512,H=2
   const lit=litNow(now);WARN.forEach((w,i)=>{const x=256-62+(i%4)*32,y=24+Math.floor(i/4)*34,on=lit.has(w.id),col=on?WCOL[w.col]:'#1c2128';
     c.setTransform(26/24,0,0,26/24,x,y);c.lineWidth=1.8;c.lineCap='round';c.lineJoin='round';if(w.fill){c.fillStyle=col;c.fill(WP2D[i])}else{c.strokeStyle=col;c.stroke(WP2D[i])}
     if(w.txt){c.fillStyle=col;c.font=`800 ${w.txt.length>1?6.2:8}px Barlow,sans-serif`;c.textAlign='center';c.fillText(w.txt,12,w.txt.length>1?14.8:15.5)}c.setTransform(1,0,0,1,0,0)});
-  c.fillStyle='#e9edf1';c.font='800 18px Barlow,sans-serif';c.textAlign='center';c.fillText(sim.drive.on?'D':'P',256,188);T.clusterTx.needsUpdate=true}
+  c.fillStyle='#e9edf1';c.font='800 18px Barlow,sans-serif';c.textAlign='center';c.fillText(BOX[box].ratios?(sim.drive.on?(BOX[box].mark||'')+(sim.ds&&sim.ds.at||'N'):BOX[box].off||'N'):sim.drive.on?'D':'P',256,188);T.clusterTx.needsUpdate=true}
 
 /* ---------------- Performance: quality tiers and drawing only when needed ----------------
    Tier 0 is full quality. Android phones and machines with few CPU cores start at tier 1. While things move, the
@@ -626,14 +716,14 @@ function needDraw(ms=1000){perf.kick=Math.max(perf.kick,performance.now()+ms)}
 /* Is anything animating? If not, and the camera is still, the frame is skipped (with a 2 fps safety redraw). */
 function sceneBusy(){return !!(tween||orb.spin||orb.id!==null||modelBusy())}
 function modelBusy(){const d=sim.drive;return !!(sim.running||sim.start||sim.step||d.on||sim.bump||state.flows||state.wlFlash||
-  Math.abs(sim.steer-sim.steerT)>1e-3||sim.brake>0.01||cab.wipe>0||cab.wA>0||cab.ind!=='off'||(cab.crash&&!cab.crash.done))}
+  Math.abs(sim.steer-sim.steerT)>1e-3||sim.brake>0.01||cab.wipe>0||cab.wA>0||cab.ind!=='off'||mt.moving||(cab.crash&&!cab.crash.done))}
 function camMoved(){const T=three,p=T.camera.position,t=T.controls.target;
   if(perf.camP&&perf.camP.distanceToSquared(p)<1e-10&&perf.camT.distanceToSquared(t)<1e-10)return false;
   perf.camP=p.clone();perf.camT=t.clone();return true}
 
 /* ---------------- Boot ---------------- */
-renderSysChips();updateProgress();
-three=build3D();
+renderSysChips();boxUI();updateProgress();
+three=build3D();if(three)three.box=three.useBox(box);
 if(three){
   upV=new THREE.Vector3(0,1,0);tmpV=new THREE.Vector3();colA=new THREE.Color();colB=new THREE.Color();
   $('#load').style.display='none';
@@ -647,13 +737,14 @@ if(three){
     if(tween){const k=Math.min(1,(now-tween.t0)/tween.dur),e=ease(k);three.camera.position.lerpVectors(tween.fp,tween.tp,e);three.controls.target.lerpVectors(tween.ft,tween.tt,e);if(k>=1)tween=null}
     const d=sim.drive;
     if(sim.start)tickStart(now,dt);
-    else if(d.on){if(sim.running){if(d.auto){const to=d.auto.to,rate=d.auto.rate||(2.5+d.thr*7),dir=Math.sign(to-d.v);d.v+=dir*rate*dt;if(dir===0||(to-d.v)*dir<=0){d.v=to;d.auto=null}}
-        const s=driveState(d.v,d.thr),k=SLOW*2*Math.PI*dt/60;sim.ds=s;sim.ratio=s.i;sim.theta+=s.eng*k;sim.tAng+=s.tur*k;sim.wAng+=s.wr*k}
+    else if(d.on){if(sim.running){if(d.auto){const to=d.auto.to,rate=d.auto.rate||(2.5+d.thr*7),dir=Math.sign(to-d.v);d.v+=dir*rate*(dir>0?pullK(d):1)*dt;if(dir===0||(to-d.v)*dir<=0){d.v=to;d.auto=null}}
+        if(BOX[box].ratios)gearTick(dt,d);
+        const s=driveState(d.v,d.thr),k=SLOW*2*Math.PI*dt/60;sim.ds=s;sim.ratio=s.i;sim.theta+=s.eng*k;sim.tAng+=s.tur*k;sim.wAng+=s.wr*k;if(BOX[box].packs)planetTick(s,k)}
       if(now-(sim.rdT||0)>120){sim.rdT=now;readouts()}}
     else if(sim.step){const k=Math.min(1,(now-sim.step.t0)/sim.step.dur);sim.theta=sim.step.from+(sim.step.to-sim.step.from)*ease(k);if(k>=1)sim.step=null}
     else if(sim.running)sim.theta+=sim.speed*2*Math.PI*dt;
     if(sim.running)for(const g of three.fanBlades)g.rotation.z+=dt*(5+sim.speed*3);
-    tickMisc(now,dt);slideView(dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();
+    gearPose(dt);tickMisc(now,dt);slideView(dt);updateEngine();hover();orbTick(dt);three.controls.update();clampView();
     const moving=sceneBusy()|camMoved();
     if(moving||now<perf.kick||now-perf.lastDraw>500){
       // The shadow map is a second pass over the model: skip it when only the camera moves, and refresh it at ~20 fps while parts turn.
@@ -672,7 +763,7 @@ function renderTrouble(){const el=document.getElementById('trBox');if(!el)return
   if(nd.q)h+=`<div class="qq">${nd.q}</div>`+nd.o.map(([t2],i)=>`<button class="opt" data-act="tq" data-v="${i}">${t2}</button>`).join('');
   else{const u=URG[nd.u];h+=`<p class="urg" style="--u:${u[1]}">${u[0]}</p><p><b>Likely cause:</b> ${nd.c}</p><p><b>What to do:</b> ${nd.d}</p>`+(nd.p?`<h4>Parts involved (highlighted in 3D)</h4>`+partChips(nd.p):'')+(nd.l?`<button class="btn" data-lesson="${nd.l}">Open: ${L[nd.l].t}</button>`:'')}
   h+=`<div class="ctl">${s2.path.length>1?'<button class="btn" data-act="trBack">← Back</button>':''}<button class="btn" data-act="tr" data-v="${s2.k}">Start over</button></div></div>`;el.innerHTML=h}
-function usedScore(){const el=document.getElementById('usedScore');if(!el)return;let n=0,c=0;USED.forEach(([,items],si)=>items.forEach((x,ii)=>{n++;if(prog.used[si+'_'+ii])c++}));el.textContent=c+' of '+n+' checked'}
+function usedScore(){const el=document.getElementById('usedScore');if(!el)return;let n=0,c=0;USED.forEach(([,items],si)=>items.forEach((x,ii)=>{n++;if(prog.used[si+'_'+ii+(x[3]||'')])c++}));el.textContent=c+' of '+n+' checked'}
 /* gestures */
 function pointUnder(cx,cy){const T=three,r=T.renderer.domElement.getBoundingClientRect();T.mouse.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);T.ray.setFromCamera(T.mouse,T.camera);
   const h=T.ray.intersectObjects(T.pick,false);if(h.length)return h[0].point.clone();
